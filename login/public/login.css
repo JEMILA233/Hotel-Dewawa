@@ -1,0 +1,395 @@
+/* 1. Hotel Dewawa colours and built-in fonts */
+:root {
+    --navy: #0b1f3a;
+    --gold: #dfb83f;
+    --muted: #526176;
+    --heading: Georgia, "Times New Roman", serif;
+    --body: "Segoe UI", Arial, sans-serif;
+}
+
+/* 2. Basic page settings */
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+/* Let login.js hide fields until they are needed. */
+[hidden] {
+    display: none !important;
+}
+
+body {
+    background: #fffefa;
+    color: var(--navy);
+    font: 16px/1.5 var(--body);
+}
+
+button, input {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    border: 0;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid #a87e0b;
+    outline-offset: 4px;
+}
+
+/* 3. Desktop layout. The photo takes 52% of the screen. */
+.auth {
+    display: grid;
+    grid-template-columns: 52% 48%;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+
+/* 4. Put your own JPEG in public/images/login-bg.jpg.
+   The dark overlay keeps the white text readable. */
+.hotel-view {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5vw 5vw 8vh;
+    color: white;
+    background-color: var(--navy);
+
+    background-image:
+        linear-gradient(180deg, #04152fbb, #04152f22 40%, #04152fee),
+        url("images/login-bg.jpg");
+
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+/* 5. Hotel name and gold building icon.
+   The data URLs contain small drawings directly in this file. */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: bold clamp(27px, 2.7vw, 42px)/1.2 var(--heading);
+}
+
+.brand span {
+    width: 1em;
+    height: 1em;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dfb83f' fill-rule='evenodd' d='M2 2H30V5H28V27H30V30H20V26A4 4 0 0 0 12 26V30H2V27H4V5H2Z M8 8h3v4H8z M14.5 8h3v4h-3z M21 8h3v4h-3z M8 15h3v4H8z M14.5 15h3v4h-3z M21 15h3v4h-3z'/%3E%3C/svg%3E");
+}
+
+/* 6. Welcome message and decorative flower */
+.welcome {
+    margin-top: 70px;
+}
+
+.welcome p {
+    font: normal clamp(44px, 5.2vw, 84px)/1.1 var(--heading);
+    letter-spacing: -0.025em;
+}
+
+.lotus {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.lotus::before {
+    content: "";
+    width: 40px;
+    height: 32px;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cpath fill='%23f0ca56' d='M20 1Q10 11 20 23Q30 11 20 1M1 10Q1 30 20 30Q18 12 1 10M39 10Q39 30 20 30Q22 12 39 10'/%3E%3C/svg%3E");
+}
+
+.lotus::after, .kicker::before {
+    content: "";
+    width: 65px;
+    height: 2px;
+    background: var(--gold);
+}
+
+/* 7. Centre the form on the right */
+.access {
+    display: grid;
+    place-items: center;
+    padding: 40px 8%;
+    min-width: 0;
+}
+
+.access-inner {
+    width: min(100%, 420px);
+    min-width: 0;
+}
+
+/* Guest portal heading */
+.kicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #876409;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.kicker::before {
+    width: 36px;
+}
+
+/* Welcome back or Create account heading */
+#title {
+    margin: 14px 0 8px;
+    font: bold clamp(36px, 3.6vw, 54px)/1.15 var(--heading);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+
+/* Text below the main heading */
+.intro {
+    color: var(--muted);
+}
+
+/* 8. Sign-in and registration fields */
+#access-form {
+    display: grid;
+    gap: 20px;
+    margin-top: 30px;
+}
+
+/* Labels above the input fields */
+label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.input-box {
+    position: relative;
+}
+
+/* Email, password and full name input fields */
+.input-box input {
+    width: 100%;
+    padding: 14px 48px;
+    border: 1px solid #bcc6d3;
+    border-radius: 7px;
+    background: white;
+    font-size: 16px;
+}
+
+/* Gold border when a user clicks an input field */
+.input-box input:focus {
+    outline: none;
+    border-color: #99720e;
+    box-shadow: 0 0 0 3px #dfb83f40;
+}
+
+/* 9. Built-in field icons. Keep the SVG tags in login.html
+   because login.js uses them to toggle password visibility. */
+.input-box svg {
+    display: none;
+}
+
+.input-box::before {
+    content: "";
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+
+    /* Padlock for both password fields */
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='1.7'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3M12 14v3'/%3E%3C/svg%3E");
+}
+
+/* Envelope for the email field */
+.input-box:has(#email)::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='1.7'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M3 6l9 7 9-7'/%3E%3C/svg%3E");
+}
+
+/* Person for the full name field */
+#name-field .input-box::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='1.7'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2'/%3E%3C/svg%3E");
+}
+
+/* 10. Eye button to show or hide a password */
+.reveal {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+
+    background: center / 21px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='1.7'%3E%3Cpath d='M2 12Q12-3 22 12Q12 27 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+
+/* Highlight the eye button when the mouse is over it */
+.reveal:hover {
+    background-color: #f1f3f6;
+}
+
+/* Draw a slash when the password is visible. */
+input[type="text"] + .reveal::after {
+    content: "";
+    display: block;
+    width: 23px;
+    height: 2px;
+    margin: auto;
+    background: var(--muted);
+    transform: rotate(45deg);
+}
+
+/* 11. Keep me signed in */
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+/* Checkbox styling */
+#remember {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--navy);
+}
+
+/* 12. Sign in, create account and sign out buttons */
+.primary {
+    width: 100%;
+    padding: 15px;
+    border-radius: 7px;
+    background: var(--gold);
+    font-weight: 700;
+}
+
+/* Change the button colour when hovered */
+.primary:hover:not(:disabled) {
+    background: #edca62;
+}
+
+/* Button appearance while waiting for the server */
+.primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#logout {
+    margin-top: 28px;
+}
+
+/* 13. Switch between sign-in and registration */
+.switch {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #dce1e7;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+/* Create account and Sign in links */
+.switch a {
+    color: var(--navy);
+    font-weight: 700;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 4px;
+}
+
+/* 14. Error messages and server connection notice */
+.error {
+    color: #a12632;
+    font-size: 14px;
+}
+
+/* Hide the error message when it is empty */
+.error:empty {
+    display: none;
+}
+
+/* Warning displayed when the server is unavailable */
+#server-note {
+    margin-top: 16px;
+    padding: 12px;
+    border-left: 4px solid var(--gold);
+    background: #fcf3d8;
+    overflow-wrap: anywhere;
+}
+
+/* 15. Short laptop screens and zoomed browser windows */
+@media (min-width: 741px) and (max-height: 680px) {
+
+    .access {
+        padding-block: 20px;
+    }
+
+    #title {
+        margin-top: 6px;
+        font-size: 38px;
+    }
+
+    #access-form {
+        margin-top: 18px;
+        gap: 13px;
+    }
+
+    .input-box input {
+        padding-block: 11px;
+    }
+
+    .primary {
+        padding: 12px;
+    }
+
+    .switch {
+        margin-top: 16px;
+        padding-top: 14px;
+    }
+}
+
+/* 16. On phones, place the photo above the form. */
+@media (max-width: 740px) {
+
+    /* Change from two columns to one column */
+    .auth {
+        display: block;
+    }
+
+    /* Mobile background picture and hotel logo */
+    .hotel-view {
+        min-height: 160px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Hide the large welcome message on phones */
+    .welcome {
+        display: none;
+    }
+
+    /* Adjust the login form spacing */
+    .access {
+        padding: 32px 6%;
+    }
+
+    #access-form {
+        margin-top: 22px;
+        gap: 16px;
+    }
+}
+
+/* End of Hotel Dewawa login.css */

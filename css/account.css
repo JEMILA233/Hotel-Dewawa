@@ -1,0 +1,125 @@
+/* 1. Keep Book Now and the guest controls together in the main navigation. */
+.hotel-actions, #guest-signin, #hotel-account summary,
+.guest-panel a, #guest-logout {
+    display: flex;
+    align-items: center;
+}
+.hotel-actions { gap: 22px; }
+.hotel-actions [hidden], #guest-signin[hidden] { display: none !important; }
+.hotel-actions svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#guest-signin, #hotel-account summary {
+    min-height: 44px;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    list-style: none;
+    cursor: pointer;
+}
+#hotel-account { position: relative; }
+#hotel-account summary::-webkit-details-marker { display: none; }
+#hotel-account summary svg { width: 16px; }
+#hotel-account[open] summary svg { transform: rotate(180deg); }
+#guest-signin:hover, #hotel-account summary:hover, #hotel-account[open] summary { color: var(--gold, #d4af37); }
+#guest-first { max-width: 11ch; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2. Use a saved photo, or initials for someone without a photo. */
+#guest-avatar {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    background: #fff5d9;
+    color: #0b1f3a;
+    border: 2px solid #0b1f3a;
+    outline: 1.5px solid #e1ba46;
+    border-radius: 50%;
+    font: bold 16px Georgia, serif;
+    overflow: hidden;
+}
+#guest-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 3. The menu opens over the photo without moving any page content. */
+.guest-panel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 13px);
+    right: 0;
+    width: min(268px, 92vw);
+    max-height: calc(100svh - 95px);
+    overflow-y: auto;
+    border-radius: 12px;
+    box-shadow: 0 14px 40px #06162838, 0 1px 4px #06162820;
+    padding: 7px;
+    background: white;
+    color: #0b1f3a;
+    text-align: left;
+}
+.guest-heading {
+    padding: 7px 13px 11px;
+    border-bottom: 1px solid #e4e8ee;
+    margin-bottom: 4px;
+}
+.guest-heading span {
+    color: #8f6909;
+    text-transform: uppercase;
+    font: bold 10px/1.5 "Segoe UI", Arial, sans-serif;
+    letter-spacing: .17em;
+}
+#guest-name {
+    display: block;
+    font: 600 22px/1.25 var(--heading, Georgia, serif);
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+.guest-panel a, #guest-logout {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 7px;
+    padding: 9px 13px;
+    gap: 13px;
+    width: 100%;
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 44px;
+}
+.guest-panel a:hover, #guest-logout:hover { background: #faf5e6; }
+.guest-panel svg { color: #485c75; width: 19px; height: 19px; }
+.guest-exit { margin-top: 4px; border-top: 1px solid #e4e8ee; padding-top: 4px; }
+#guest-error:not(:empty) { color: #982f33; padding: 8px 13px; font-size: 13px; }
+
+/* 4. Leave room for the account menu at laptop and phone widths. */
+@media (min-width: 1151px) and (max-width: 1450px) {
+    .navbar:has(.hotel-actions) { padding-inline: 3.5%; gap: 14px; }
+    .navbar:has(.hotel-actions) .nav-links { gap: 1.65vw; font-size: 15px; }
+    .navbar:has(.hotel-actions) .logo a { font-size: 29px; }
+    .hotel-actions .book-btn { padding-inline: 20px; }
+}
+@media (min-width: 1151px) and (max-width: 1250px) {
+    #guest-first { display: none; }
+}
+@media (max-width: 650px) {
+    .hotel-actions { gap: 14px; }
+    #guest-first, #guest-signin span { display: none; }
+    #guest-signin { justify-content: center; width: 38px; }
+    #guest-signin svg { width: 22px; height: 22px; }
+    #hotel-account summary { gap: 5px; }
+    #guest-avatar { width: 34px; height: 34px; font-size: 14px; }
+}
+@media (max-width: 380px) {
+    .hotel-actions { gap: 10px; }
+    .hotel-actions .book-btn { padding-inline: 9px; font-size: 12px; }
+    #hotel-account summary svg { display: none; }
+    #hotel-account summary { width: 38px; justify-content: center; }
+    .navbar:has(.hotel-actions) .logo a { font-size: 17px; }
+}

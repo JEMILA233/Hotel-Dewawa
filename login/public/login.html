@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guest sign in | Hotel Dewawa</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="login.css">
+    <script src="login.js" defer></script>
+    <!-- Set the guest's colour preference before the page is drawn. -->
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body class="auth">
+    <!-- Left side on desktop, top photo on phones -->
+    <aside class="hotel-view">
+        <div class="brand"><span aria-hidden="true"></span>Hotel Dewawa</div>
+        <div class="welcome">
+            <div class="lotus" aria-hidden="true"></div>
+            <p>Make yourself<br>at home.</p>
+        </div>
+    </aside>
+
+    <!-- Login and account creation share the same form. -->
+    <main class="access">
+        <div class="access-inner">
+            <p class="kicker">Guest portal
+                <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
+            </p>
+            <h1 id="title" tabindex="-1">Welcome back</h1>
+            <p class="intro" id="intro">Sign in to your Hotel Dewawa account.</p>
+            <p id="server-note" role="status" hidden></p>
+            <noscript>Enable JavaScript to sign in.</noscript>
+            <form id="access-form" method="post" action="/api/login">
+                <div id="name-field" hidden>
+                    <label for="name">Full name</label>
+                    <div class="input-box">
+                        <svg aria-hidden="true"><use href="icons.svg#person"/></svg>
+                        <input id="name" name="name" autocomplete="name" maxlength="70" placeholder="Your full name" disabled>
+                    </div>
+                </div>
+                <div>
+                    <label for="email">Email address</label>
+                    <div class="input-box">
+                        <svg aria-hidden="true"><use href="icons.svg#mail"/></svg>
+                        <input type="email" id="email" name="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+                    </div>
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <div class="input-box">
+                        <svg aria-hidden="true"><use href="icons.svg#lock"/></svg>
+                        <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password" required>
+                        <button class="reveal" type="button" aria-label="Show password" aria-controls="password">
+                            <svg aria-hidden="true"><use href="icons.svg#eye"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="confirm-field" hidden>
+                    <label for="confirm">Confirm password</label>
+                    <div class="input-box">
+                        <svg aria-hidden="true"><use href="icons.svg#lock"/></svg>
+                        <input id="confirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Repeat your password" disabled>
+                        <button class="reveal" type="button" aria-label="Show password" aria-controls="confirm">
+                            <svg aria-hidden="true"><use href="icons.svg#eye"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <label class="check" id="stay">
+                    <input type="checkbox" id="remember">Keep me signed in for 30 days
+                </label>
+                <p class="error" role="alert"></p>
+                <button class="primary" type="submit" id="submit" disabled>Sign in</button>
+            </form>
+            <p class="switch"><span id="question">New to Hotel Dewawa?</span> <a href="#register" id="mode">Create account</a></p>
+            <!-- A successful login stays on this page for this lesson. -->
+            <div id="success" hidden>
+                <button type="button" class="primary" id="logout">Sign out</button>
+                <p id="logout-error" class="error" role="alert"></p>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

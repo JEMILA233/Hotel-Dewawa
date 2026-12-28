@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Dewawa | Luxury &amp; Comfort</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/script.js" defer></script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1f3a'/%3E%3Cpath d='M9 6v20M23 6v20M9 16h14' stroke='%23dfb83f' stroke-width='4'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/account.css">
+    <script src="js/account.js" defer></script>
+    <link rel="stylesheet" href="css/stay.css">
+    <script src="js/stay.js" defer></script>
+    <script src="js/messages.js" defer></script>
+    <!-- Set the guest's colour preference before the page is drawn. -->
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+    <!-- 1. Navigation -->
+    <header>
+        <nav class="navbar" aria-label="Main navigation">
+            <div class="logo">
+                <a href="#home">
+                    <i class="fa-solid fa-hotel" aria-hidden="true"></i>
+                    Hotel Dewawa
+                </a>
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="#home" class="active" aria-current="location">Home</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#rooms">Rooms &amp; Suites</a></li>
+                <li><a href="#facilities">Facilities</a></li>
+                <li><a href="#gallery">Gallery</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+
+            <!-- Signed-in guests can open an account section directly from the hotel homepage. -->
+            <div class="hotel-actions">
+                <a href="#booking" class="book-btn">Book Now</a>
+                <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
+                <a id="guest-signin" href="/login.html" aria-label="Sign in">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+                    <span>Sign in</span>
+                </a>
+                <details id="hotel-account" hidden>
+                    <summary aria-label="Open guest menu">
+                        <span id="guest-avatar" aria-hidden="true"></span>
+                        <span id="inbox-badge" data-unread aria-hidden="true" hidden></span>
+                        <span id="guest-first"></span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <div class="guest-panel">
+                        <div class="guest-heading">
+                            <span>Guest account</span>
+                            <strong id="guest-name"></strong>
+                        </div>
+                        <a href="/dashboard.html#profile">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+                            My profile
+                        </a>
+                        <button class="guest-bookings" type="button" data-lookup>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg>
+                            My bookings
+                        </button>
+                        <button class="guest-bookings" type="button" data-inbox>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 6 8 7 8-7"/></svg>
+                            My messages <span data-unread hidden></span>
+                        </button>
+                        <a href="/dashboard.html#write">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18 3a2 2 0 0 1 3 3l-9 9-4 1 1-4Z"/></svg>
+                            Write a review
+                        </a>
+                        <a href="/dashboard.html#history">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2"/></svg>
+                            Review history
+                        </a>
+                        <a href="/dashboard.html#security">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.6 5-5"/></svg>
+                            Security
+                        </a>
+                        <div class="guest-exit">
+                            <button type="button" id="guest-logout">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-13 5 5-5 5m5-5H9"/></svg>
+                                Sign out
+                            </button>
+                            <p role="alert" id="guest-error"></p>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <p id="account-notice" role="status" hidden></p>
+        <!-- 2. Hero -->
+        <section class="hero" id="home" aria-labelledby="welcome">
+            <div class="hero-overlay"></div>
+            <!-- Contact links come from the same hotel settings as the Contact section. -->
+            <div class="reception-bar" aria-label="Reception" role="group">
+                <div class="reception-inner">
+                    <a id="top-location" target="_blank" rel="noopener noreferrer" hidden></a>
+                    <a id="top-phone" hidden></a>
+                    <a id="top-email" hidden></a>
+                    <button type="button" data-lookup>Find a booking</button>
+                    <button type="button" data-inbox id="top-inbox">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+                        My messages <span data-unread hidden></span>
+                    </button>
+                </div>
+            </div>
+            <div class="hero-content">
+                <div class="hero-decoration" aria-hidden="true">
+                    <span></span>
+                    <i class="fa-solid fa-spa"></i>
+                    <span></span>
+                </div>
+                <h1 id="welcome">Welcome to Hotel Dewawa</h1>
+                <p>Experience luxury, comfort and exceptional hospitality.</p>
+                <a href="#rooms" class="hero-btn">Explore Rooms</a>
+            </div>
+        </section>
+
+        <!-- 3. Room availability form -->
+        <section class="booking-section" id="booking" aria-label="Plan your stay">
+            <form class="booking-form" id="booking-form" method="post">
+                <!-- The selected room appears here after a guest clicks Book Now. -->
+                <div id="room-selection" hidden>
+                    <span id="selected-room"></span>
+                    <a href="#rooms">Change room</a>
+                    <button type="button" id="clear-room">Clear</button>
+                </div>
+
+                <div class="booking-field">
+                    <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    <div class="field-content">
+                        <label for="checkin">Check-in</label>
+                        <input type="date" id="checkin" name="checkin" max="9999-12-30" required>
+                    </div>
+                </div>
+
+                <div class="booking-field">
+                    <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                    <div class="field-content">
+                        <label for="checkout">Check-out</label>
+                        <input type="date" id="checkout" name="checkout" max="9999-12-31" required>
+                    </div>
+                </div>
+
+                <div class="booking-field">
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                    <div class="field-content">
+                        <label for="guests">Guests</label>
+                        <select id="guests" name="guests">
+                            <option value="1">1 Guest</option>
+                            <option value="2" selected>2 Guests</option>
+                            <option value="3">3 Guests</option>
+                            <option value="4">4 Guests</option>
+                            <option value="5">5 Guests</option>
+                            <option value="6">6 Guests</option>
+                            <option value="7">7 Guests</option>
+                            <option value="8">8 Guests</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="booking-field">
+                    <i class="fa-solid fa-bed" aria-hidden="true"></i>
+                    <div class="field-content">
+                        <label for="room-count">Rooms</label>
+                        <select id="room-count" name="rooms">
+                            <option value="1">1 Room</option>
+                            <option value="2">2 Rooms</option>
+                            <option value="3">3 Rooms</option>
+                            <option value="4">4 Rooms</option>
+                            <option value="5">5 Rooms</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Only enable submission after stay.js has connected the form. -->
+                <button type="submit" class="availability-btn" disabled>Check Availability</button>
+                <p id="booking-message" role="status">The availability form could not load. Reload the page or contact reception.</p>
+                <a href="#rooms" id="compare-rooms" hidden>Compare rooms</a>
+            </form>
+        </section>
+
+        <!-- 4. About Us -->
+        <section class="about-section" id="about" aria-labelledby="about-title">
+            <div class="about-container">
+                <div class="about-image">
+                    <img src="images/about.jpg" alt="Garden view at Hotel Dewawa"
+                         width="1200" height="800" loading="lazy">
+                </div>
+
+                <div class="about-content">
+                    <span class="section-subtitle">About Us</span>
+                    <h2 class="section-title" id="about-title">A Stay to Remember</h2>
+                    <div class="gold-line"></div>
+
+                    <p>Welcome to Hotel Dewawa, where luxury meets comfort. Enjoy a peaceful
+                        atmosphere, elegant surroundings and a warm welcome.</p>
+                    <p>Whether you are visiting for business or leisure, Hotel Dewawa offers
+                        a place to relax, recharge and spend time with the people who matter most.</p>
+
+                    <!-- Sample amenities. Confirm these before publishing. -->
+                    <ul class="about-features">
+                        <li><i class="fa-solid fa-bed" aria-hidden="true"></i>Luxury Rooms</li>
+                        <li><i class="fa-solid fa-utensils" aria-hidden="true"></i>Fine Dining</li>
+                        <li><i class="fa-solid fa-wifi" aria-hidden="true"></i>Free Wi-Fi</li>
+                        <li><i class="fa-solid fa-bell-concierge" aria-hidden="true"></i>24/7 Guest Service</li>
+                    </ul>
+
+                    <button type="button" class="about-btn" id="discover-btn"
+                            aria-expanded="false" aria-controls="more-about">
+                        <span>Discover More</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <!-- Expanding the full-width panel leaves the photograph in place. -->
+                <div class="more-about" id="more-about" hidden>
+                    <h3>Experience Hotel Dewawa</h3>
+                    <p>At Hotel Dewawa, our mission is to make every guest feel at home.
+                        We believe a memorable stay begins with genuine hospitality,
+                        personal attention and a welcoming environment.</p>
+                    <a href="#booking" class="about-book-btn">
+                        Plan Your Stay
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Rooms & Suites -->
+        <section class="rooms-section" id="rooms" aria-labelledby="rooms-title">
+            <span class="section-subtitle">Accommodation</span>
+            <h2 class="section-title" id="rooms-title">Rooms &amp; Suites</h2>
+            <div class="gold-line"></div>
+            <div class="room-grid" id="room-grid"></div>
+            <p class="rate-note">Rates are in Ghana cedis per room, per night. Pay at the hotel after your booking is approved.</p>
+
+            <!-- JavaScript fills one copy of this card for each room type. -->
+            <template id="room-template">
+                <article class="room-card">
+                    <div class="room-photo">
+                        <img width="1000" height="750" loading="lazy" alt="">
+                        <div class="room-rate"><strong></strong> / night</div>
+                    </div>
+                    <div class="room-body">
+                        <h3></h3>
+                        <ul class="room-specs">
+                            <li>
+                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="#AC8019" stroke-width="1.8" stroke-linecap="round">
+                                    <circle cx="9" cy="7.5" r="3.7"/>
+                                    <path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>
+                                    <path d="M16 4a3.7 3.7 0 0 1 0 7.1M18.5 14.3A5 5 0 0 1 22 19v1"/>
+                                </svg>
+                                <span></span>
+                            </li>
+                            <li>
+                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                                     fill="none" stroke="#AC8019" stroke-width="1.8" stroke-linecap="round">
+                                    <path d="M4 12V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5M12 5v7"/>
+                                    <path d="M2 19v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5M2 17h20"/>
+                                </svg>
+                                <span></span>
+                            </li>
+                        </ul>
+                        <p class="room-description"></p>
+                        <ul class="room-amenities" hidden></ul>
+                        <div class="room-actions">
+                            <button class="view-details" type="button" aria-haspopup="dialog">
+                                View Details
+                            </button>
+                            <a href="#booking" class="book-btn">Book Now</a>
+                        </div>
+                    </div>
+                </article>
+            </template>
+
+            <dialog id="room-details" aria-labelledby="detail-title">
+                <form method="dialog">
+                    <button class="close-details" aria-label="Close room details" autofocus>×</button>
+                </form>
+                <div id="detail-content"></div>
+            </dialog>
+        </section>
+
+        <!-- 6. Hotel Facilities. Replace sample photos, hours and locations before publishing. -->
+        <section class="facilities-section" id="facilities" aria-labelledby="facilities-title">
+            <span class="section-subtitle">During your stay</span>
+            <h2 class="section-title" id="facilities-title">Hotel Facilities</h2>
+            <div class="gold-line"></div>
+
+            <div class="facility-tabs" role="tablist" aria-label="Hotel facilities">
+                <button type="button" role="tab" id="pool-tab" aria-controls="pool-panel" aria-selected="true">
+                    <i class="fa-solid fa-water-ladder" aria-hidden="true"></i>
+                    Swimming Pool
+                </button>
+                <button type="button" role="tab" id="restaurant-tab" aria-controls="restaurant-panel"
+                        aria-selected="false" tabindex="-1">
+                    <i class="fa-solid fa-utensils" aria-hidden="true"></i>
+                    Restaurant
+                </button>
+                <button type="button" role="tab" id="gym-tab" aria-controls="gym-panel"
+                        aria-selected="false" tabindex="-1">
+                    <i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
+                    Fitness Centre
+                </button>
+                <button type="button" role="tab" id="spa-tab" aria-controls="spa-panel"
+                        aria-selected="false" tabindex="-1">
+                    <i class="fa-solid fa-spa" aria-hidden="true"></i>
+                    Spa &amp; Wellness
+                </button>
+            </div>
+
+            <div class="facility-panel" role="tabpanel" id="pool-panel" aria-labelledby="pool-tab" tabindex="0">
+                <img src="images/pool.jpg" alt="Outdoor pool with sun loungers and parasols at sunset"
+                     width="1200" height="800" loading="lazy">
+                <div class="facility-info">
+                    <h3>Poolside at sunset</h3>
+                    <p>Start the day with a few lengths in the outdoor pool, or settle into a lounger
+                        and watch the sun go down. Fresh towels are available by the pool.</p>
+                    <ul>
+                        <li><i class="fa-regular fa-clock" aria-hidden="true"></i>Daily, 7 am – 8 pm</li>
+                        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Pool terrace, first floor</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="facility-panel" role="tabpanel" id="restaurant-panel" aria-labelledby="restaurant-tab" tabindex="0" hidden>
+                <img src="images/restaurant.jpg" alt="Restaurant dining tables with blue chairs and tall windows"
+                     width="1200" height="800" loading="lazy">
+                <div class="facility-info">
+                    <h3>Dining at Dewawa</h3>
+                    <p>Join us for breakfast or share a Ghanaian favourite over dinner.
+                        Try the grilled tilapia with banku and fresh pepper sauce.</p>
+                    <ul>
+                        <li><i class="fa-regular fa-clock" aria-hidden="true"></i>Daily, 6:30 am – 10 pm</li>
+                        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Ground floor, beside reception</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="facility-panel" role="tabpanel" id="gym-panel" aria-labelledby="gym-tab" tabindex="0" hidden>
+                <img src="images/gym.jpg" alt="A rack of dumbbells and exercise benches in the gym"
+                     width="1200" height="800" loading="lazy">
+                <div class="facility-info">
+                    <h3>Cardio &amp; strength</h3>
+                    <p>Fit a workout around your plans. Choose a treadmill or exercise bike for cardio,
+                        or head to the free weights and benches for strength training.</p>
+                    <ul>
+                        <li><i class="fa-regular fa-clock" aria-hidden="true"></i>Daily, 5 am – 11 pm</li>
+                        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>First floor, next to the pool</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="facility-panel" role="tabpanel" id="spa-panel" aria-labelledby="spa-tab" tabindex="0" hidden>
+                <img src="images/spa.jpg" alt="A rolled spa towel, a candle and pink flowers"
+                     width="1200" height="800" loading="lazy">
+                <div class="facility-info">
+                    <h3>Time to unwind</h3>
+                    <p>Ease tired muscles with a massage or take a quiet hour for a facial.
+                        Ask reception about treatments and appointment times.</p>
+                    <ul>
+                        <li><i class="fa-regular fa-clock" aria-hidden="true"></i>Daily, 9 am – 7 pm</li>
+                        <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Wellness suite, second floor</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Photo Gallery -->
+        <section class="gallery-section" id="gallery" aria-labelledby="gallery-title">
+            <span class="section-subtitle">A closer look</span>
+            <h2 class="section-title" id="gallery-title">Photo Gallery</h2>
+            <div class="gold-line"></div>
+
+            <div class="gallery-filters" role="group" aria-label="Filter photos">
+                <button type="button" data-filter="all" aria-pressed="true">All Photos</button>
+                <button type="button" data-filter="rooms" aria-pressed="false">Rooms &amp; Suites</button>
+                <button type="button" data-filter="hotel" aria-pressed="false">Hotel &amp; Dining</button>
+                <button type="button" data-filter="wellness" aria-pressed="false">Pool &amp; Wellness</button>
+            </div>
+
+            <div class="gallery-grid" data-filter="all">
+                <button type="button" data-category="hotel" aria-haspopup="dialog">
+                    <img src="images/hotel-dewawa.png" alt="The illuminated hotel sign above the glass entrance" loading="lazy">
+                    <span>Hotel Dewawa</span>
+                </button>
+                <button type="button" data-category="rooms" aria-haspopup="dialog">
+                    <img data-room-photo="deluxe" src="images/deluxe.jpg" alt="King bed with a blue bench beside the window" loading="lazy">
+                    <span>Deluxe Room</span>
+                </button>
+                <button type="button" data-category="wellness" aria-haspopup="dialog">
+                    <img src="images/pool.jpg" alt="Sun loungers beside the outdoor pool at sunset" loading="lazy">
+                    <span>Swimming Pool</span>
+                </button>
+                <button type="button" data-category="hotel" aria-haspopup="dialog">
+                    <img src="images/restaurant.jpg" alt="Dining tables with blue chairs and tall windows" loading="lazy">
+                    <span>Restaurant</span>
+                </button>
+                <button type="button" data-category="rooms" aria-haspopup="dialog">
+                    <img data-room-photo="executive" src="images/executive.jpg" alt="A suite with a sofa at the foot of a king bed" loading="lazy">
+                    <span>Executive Suite</span>
+                </button>
+                <button type="button" data-category="wellness" aria-haspopup="dialog">
+                    <img src="images/spa.jpg" alt="Spa towels, a candle and pink flowers" loading="lazy">
+                    <span>Spa &amp; Wellness</span>
+                </button>
+                <button type="button" data-category="rooms" aria-haspopup="dialog">
+                    <img data-room-photo="standard" src="images/standard.jpg" alt="Double bed with pendant lights and dark wood panelling" loading="lazy">
+                    <span>Standard Room</span>
+                </button>
+                <button type="button" data-category="wellness" aria-haspopup="dialog">
+                    <img src="images/gym.jpg" alt="Dumbbells and weight benches in the gym" loading="lazy">
+                    <span>Fitness Centre</span>
+                </button>
+                <button type="button" data-category="rooms" aria-haspopup="dialog">
+                    <img src="images/about.jpg" alt="Garden view at Hotel Dewawa" loading="lazy">
+                    <span>Garden View</span>
+                </button>
+            </div>
+
+            <!-- One large viewer is shared by all the photos. -->
+            <dialog id="gallery-viewer" aria-label="Photo viewer">
+                <button type="button" id="gallery-close" aria-label="Close photo viewer" autofocus>
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+                <button type="button" id="gallery-prev" aria-label="Previous photo">
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                </button>
+                <figure>
+                    <img id="gallery-image" alt="">
+                    <figcaption aria-live="polite" aria-atomic="true">
+                        <span id="gallery-caption"></span>
+                        <span id="gallery-count"></span>
+                    </figcaption>
+                </figure>
+                <button type="button" id="gallery-next" aria-label="Next photo">
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </dialog>
+        </section>
+
+        <!-- 8. Only reviews shared by guests appear here. -->
+        <section id="testimonials" aria-labelledby="reviews-title">
+            <span class="section-subtitle">Guest reviews</span>
+            <h2 class="section-title" id="reviews-title">What Our Guests Say</h2>
+
+            <p id="review-status" role="status">Loading guest reviews…</p>
+            <button type="button" id="review-retry" hidden>Try again</button>
+
+            <figure id="guest-review" aria-live="polite" aria-atomic="true" hidden>
+                <span id="review-photo" aria-hidden="true"></span>
+                <span id="review-stars" role="img"></span>
+                <blockquote id="review-quote" dir="auto"></blockquote>
+                <figcaption id="review-author" dir="auto"></figcaption>
+            </figure>
+
+            <div id="review-controls" role="group" aria-label="Browse guest reviews" hidden>
+                <button type="button" id="review-previous">Previous</button>
+                <span id="review-position" aria-live="polite"></span>
+                <button type="button" id="review-next">Next</button>
+            </div>
+            <a class="write-review" href="/login.html?next=review">Write a review</a>
+        </section>
+
+        <!-- 9. Contact information is managed from Admin > Hotel settings. -->
+        <section id="contact" aria-labelledby="contact-title">
+            <div class="contact-wrap">
+                <div class="reach-us">
+                    <span class="section-subtitle">Contact us</span>
+                    <h2 class="section-title" id="contact-title">Get in touch</h2>
+                    <div class="gold-line"></div>
+                    <p>Planning a stay or have a question about your reservation? Our front desk can help.</p>
+                    <address>
+                        <a id="hotel-location" target="_blank" rel="noopener noreferrer" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span><strong>Visit us</strong><span></span></span>
+                        </a>
+                        <a id="hotel-phone" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q0-2 2-2h3l2 6-3 2q2 5 7 7l2-3 6 2v3q0 2-2 2C11 22 2 13 3 4Z"/></svg>
+                            <span><strong>Call reception</strong><span></span></span>
+                        </a>
+                        <a id="hotel-email" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+                            <span><strong>Email us</strong><span></span></span>
+                        </a>
+                    </address>
+                    <div class="contact-links">
+                        <button type="button" class="stay-link" data-lookup>Check a booking</button>
+                        <button type="button" class="stay-link" data-inbox>My messages <span data-unread hidden></span></button>
+                    </div>
+                </div>
+                <form id="contact-form" class="desk-fields" method="post">
+                    <h3>Send a message</h3>
+                    <p class="reply-help">We’ll notify you here when reception replies. Open <strong>My messages</strong> to read it.</p>
+                    <div class="desk-pair">
+                        <label>Full name<input name="name" maxlength="70" autocomplete="name" required></label>
+                        <label>Email address<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+                    </div>
+                    <label>Subject
+                        <select name="subject" required>
+                            <option value="">Select a topic</option>
+                            <option>Room enquiry</option>
+                            <option>Existing booking</option>
+                            <option>Events and dining</option>
+                            <option>Other enquiry</option>
+                        </select>
+                    </label>
+                    <label>Message<textarea name="message" rows="4" maxlength="1500" placeholder="How can we help?" required></textarea></label>
+                    <p role="status" class="desk-status">The message form could not load. Reload the page or contact reception.</p>
+                    <button class="book-btn" type="submit" disabled>Send message</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="hotel-footer">
+        <div class="logo"><a href="#home"><i class="fa-solid fa-hotel" aria-hidden="true"></i>Hotel Dewawa</a></div>
+        <a href="#booking">Book Now</a>
+        <button type="button" data-lookup>Find a booking</button>
+        <button type="button" data-inbox>My messages <span data-unread hidden></span></button>
+        <a href="#testimonials">Guest reviews</a>
+        <a href="/admin.html">Staff sign in</a>
+    </footer>
+
+    <!-- The public notification never displays a private message. -->
+    <aside id="reply-notice" hidden aria-label="Message notification">
+        <div>
+            <strong role="status" id="reply-count"></strong>
+            <button type="button" id="open-reply">View reply</button>
+        </div>
+        <button type="button" id="dismiss-reply" aria-label="Dismiss notification">×</button>
+    </aside>
+
+    <!-- Each inbox belongs to the current account or the browser that sent the message. -->
+    <dialog id="messages-dialog" aria-labelledby="messages-title">
+        <div class="stay-head">
+            <span class="section-subtitle">Hotel Dewawa · Reception</span>
+            <button id="close-messages" type="button" aria-label="Close messages">×</button>
+            <h2 id="messages-title" tabindex="-1">My messages</h2>
+        </div>
+        <div class="mail-body">
+            <section id="message-list">
+                <div id="threads"></div>
+                <div class="inbox-footer">
+                    <a class="stay-link" href="#contact" id="new-thread">Send a new message</a>
+                    <div id="visitor-help" hidden>
+                        <p>Signed-out messages stay on this browser for up to 30 days. For access on another device, sign in here with the email you used.</p>
+                        <button type="button" id="forget-visitor">Forget this inbox on this browser</button>
+                    </div>
+                </div>
+            </section>
+            <section id="conversation" hidden>
+                <button type="button" class="stay-link" id="all-threads">All messages</button>
+                <div class="thread" id="thread" role="log" aria-label="Conversation with reception"></div>
+                <form id="guest-reply" class="desk-fields" method="post">
+                    <label>Reply to reception<textarea name="message" rows="2" maxlength="1500" required placeholder="Write a reply…"></textarea></label>
+                    <button type="submit" class="book-btn" disabled>Send reply</button>
+                </form>
+            </section>
+            <p id="mail-error" role="alert"></p>
+        </div>
+    </dialog>
+
+    <!-- 10. A native dialog keeps focus inside the booking process. -->
+    <dialog id="stay-modal" aria-labelledby="stay-title">
+        <div class="stay-head">
+            <span class="section-subtitle">Hotel Dewawa</span>
+            <button type="button" id="close-stay" aria-label="Close dialog">×</button>
+            <h2 id="stay-title" tabindex="-1">Plan your stay</h2>
+        </div>
+        <div class="stay-body">
+            <p id="stay-line"></p>
+            <div id="stay-update" role="status"></div>
+            <div id="room-options" hidden></div>
+            <form id="reserve-form" class="desk-fields" method="post" hidden>
+                <div id="stay-summary"></div>
+                <label>Full name<input name="name" maxlength="70" autocomplete="name" required></label>
+                <div class="desk-pair">
+                    <label>Email address<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+                    <label>Phone number<input name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="e.g. 024 000 0000" required></label>
+                </div>
+                <label>Special requests (optional)<textarea name="notes" maxlength="600" rows="2"></textarea></label>
+                <p class="stay-note">Reception will review your request. Once approved, you’ll receive your booking reference here. Pay at the hotel.</p>
+                <p role="alert" class="desk-status"></p>
+                <div class="stay-actions">
+                    <button class="stay-link" id="back-to-rooms" type="button">Change room</button>
+                    <button class="book-btn" type="submit" disabled>Request booking</button>
+                </div>
+            </form>
+            <div id="stay-receipt" hidden></div>
+            <div id="lookup-box" hidden>
+                <div id="past-bookings"></div>
+                <form id="lookup-form" class="desk-fields" method="post">
+                    <div class="desk-pair">
+                        <label>Request or booking code<input name="ref" placeholder="RQ-… or DW-…" maxlength="30" required></label>
+                        <label>Booking email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                    </div>
+                    <p class="desk-status" role="alert"></p>
+                    <button class="book-btn" type="submit" disabled>Check status</button>
+                </form>
+                <div id="lookup-result" aria-live="polite"></div>
+            </div>
+        </div>
+    </dialog>
+</body>
+</html>

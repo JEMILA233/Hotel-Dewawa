@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Front desk | Hotel Dewawa</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/admin.js" defer></script>
+    <!-- Set the guest's colour preference before the page is drawn. -->
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+    <p id="loading" role="status">Opening the front desk…</p>
+    <!-- Staff sign-in is separate from the public guest account. -->
+    <main id="auth" hidden>
+        <section>
+            <a class="brand" href="/index.html"><span data-icon="hotel"></span>Hotel Dewawa</a>
+            <p class="kicker">Front desk
+                <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
+            </p>
+            <h1 id="auth-title">Staff sign in</h1>
+            <p class="muted" id="setup-note" hidden>Enter the private setup code shown in the Node terminal. Choose an email and password for the administrator.</p>
+            <form id="access" method="post">
+                <label id="code-label" hidden>Setup code<input name="code" maxlength="60" autocomplete="off"></label>
+                <label>Admin email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+                <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"></label>
+                <p role="alert" class="error"></p>
+                <button type="submit" class="primary">Sign in</button>
+            </form>
+            <a class="return" href="/index.html">Return to hotel website</a>
+        </section>
+    </main>
+    <div id="desk" hidden>
+        <aside>
+            <a class="brand" href="/index.html"><span data-icon="hotel"></span>Hotel Dewawa</a>
+            <nav aria-label="Front desk">
+                <p class="kicker">Front desk</p>
+                <a href="#overview"><span data-icon="grid"></span>Overview</a>
+                <a href="#bookings"><span data-icon="calendar"></span>Bookings<b id="pending"></b></a>
+                <a href="#messages"><span data-icon="mail"></span>Messages<b id="unread"></b></a>
+                <a href="#settings"><span data-icon="sliders"></span>Hotel settings</a>
+            </nav>
+            <div class="staff">
+                <span>Administrator</span>
+                <small id="staff-email"></small>
+                <button type="button" id="logout"><span data-icon="exit"></span>Sign out</button>
+            </div>
+        </aside>
+        <main id="workspace">
+            <header>
+                <h1 id="heading">Overview</h1>
+                <time id="today"></time>
+                <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
+                <button type="button" id="refresh" aria-label="Refresh data" title="Refresh data"><span data-icon="refresh"></span></button>
+                <button type="button" id="mobile-logout">Sign out</button>
+            </header>
+            <div class="content">
+                <p id="notice" role="status"></p>
+                <section id="overview" aria-label="Hotel overview">
+                    <div id="stats"></div>
+                    <div class="panel">
+                        <div class="panel-head"><h2>Recent bookings</h2><a href="#bookings">All bookings</a></div>
+                        <div id="recent"></div>
+                    </div>
+                    <div class="split">
+                        <section class="panel">
+                            <div class="panel-head"><h2>Rooms tonight</h2><a href="#settings">Manage</a></div>
+                            <div id="room-counts"></div>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-head"><h2>Guest messages</h2><a href="#messages">Inbox</a></div>
+                            <div id="inbox"></div>
+                        </section>
+                    </div>
+                </section>
+                <section id="bookings" class="panel" hidden>
+                    <div class="panel-head"><h2>Reservations</h2><span id="booking-count"></span></div>
+                    <div class="toolbar">
+                        <input id="query" type="search" aria-label="Search by name, room number, email or reference" placeholder="Search guest, room or reference">
+                        <select id="filter" aria-label="Booking status">
+                            <option value="">All statuses</option><option>Awaiting payment</option><option>Pending</option><option>Confirmed</option>
+                            <option>Checked in</option><option>Checked out</option><option>Declined</option><option>Cancelled</option>
+                        </select>
+                        <input type="date" id="arrival" aria-label="Arrival date" title="Arrival date">
+                        <button id="reset" type="button">Clear</button>
+                    </div>
+                    <div id="reservations"></div>
+                </section>
+                <section id="messages" class="panel" hidden>
+                    <div class="panel-head"><h2>Reception inbox</h2>
+                        <select id="mail-filter" aria-label="Message status"><option value="">All messages</option><option>Unread</option><option>Read</option><option>Resolved</option></select>
+                    </div>
+                    <div id="letters"></div>
+                </section>
+                <section id="settings" hidden>
+                    <!-- Room pictures are saved individually, separately from prices and contact details. -->
+                    <section class="panel photo-panel" aria-labelledby="photos-title">
+                        <div class="panel-head"><h2 id="photos-title">Room photos</h2></div>
+                        <p class="muted">Choose a JPG, PNG or WebP up to 10 MB. Preview it before publishing it on the website.</p>
+                        <div id="room-photos"></div>
+                    </section>
+                    <form id="config" method="post">
+                        <section class="panel">
+                            <div class="panel-head"><h2>Hotel contact details</h2></div>
+                            <div class="fields">
+                                <label>Address<input name="address" maxlength="200"></label>
+                                <label>Reception phone<input name="phone" maxlength="30" type="tel"></label>
+                                <label>Hotel email<input name="email" maxlength="254" type="email"></label>
+                            </div>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-head"><h2>Rooms and rates</h2></div>
+                            <p class="muted">Enter the total room count for each type. Set a count to zero to stop new requests. Existing requests keep their original price.</p>
+                            <div id="stock"></div>
+                        </section>
+                        <p class="error" role="alert"></p>
+                        <button type="submit" class="primary">Save settings</button>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+    <dialog id="detail" aria-labelledby="detail-title">
+        <div class="panel-head"><h2 id="detail-title"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+        <div id="record"></div>
+        <p class="error" role="alert"></p>
+        <div id="actions"></div>
+    </dialog>
+</body>
+</html>

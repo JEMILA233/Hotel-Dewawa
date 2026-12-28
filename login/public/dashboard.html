@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guest dashboard | Hotel Dewawa</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="dashboard.css">
+    <script src="/js/messages.js" defer></script>
+    <script src="dashboard.js" defer></script>
+    <!-- Set the guest's colour preference before the page is drawn. -->
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="/js/theme.js"></script>
+</head>
+<body>
+    <noscript>Enable JavaScript to use your dashboard.</noscript>
+    <p id="loading" role="status">Opening your dashboard…</p>
+
+    <div id="dashboard" hidden>
+        <!-- 1. Desktop sidebar. On phones, the menu button opens this same navigation. -->
+        <aside id="sidebar" aria-label="Guest menu">
+            <div class="hotel">
+                <a class="brand" href="/index.html"><svg aria-hidden="true"><use href="#icon-hotel"/></svg>Hotel Dewawa</a>
+                <button id="close-nav" type="button" aria-label="Close menu"><svg aria-hidden="true"><use href="#icon-x"/></svg></button>
+            </div>
+            <nav aria-label="Dashboard">
+                <p>Menu</p>
+                <a href="/index.html"><svg aria-hidden="true"><use href="#icon-home"/></svg>Hotel homepage</a>
+                <a href="#overview"><svg aria-hidden="true"><use href="#icon-grid"/></svg>Account overview</a>
+                <a href="/index.html#my-bookings"><svg aria-hidden="true"><use href="#icon-calendar"/></svg>My bookings</a>
+                <a href="/index.html#messages"><svg aria-hidden="true"><use href="#icon-mail"/></svg>My messages<span id="dashboard-unread" aria-live="polite"></span></a>
+                <a href="#guide"><svg aria-hidden="true"><use href="#icon-book"/></svg>Hotel guide</a>
+
+                <p>Reviews</p>
+                <a href="#write"><svg aria-hidden="true"><use href="#icon-compose"/></svg>Write a review</a>
+                <a href="#history"><svg aria-hidden="true"><use href="#icon-history"/></svg>Review history<span id="review-total" hidden></span></a>
+
+                <p>Account</p>
+                <a href="#profile"><svg aria-hidden="true"><use href="#icon-person"/></svg>My profile</a>
+                <a href="#security"><svg aria-hidden="true"><use href="#icon-shield"/></svg>Security</a>
+            </nav>
+
+            <!-- A small, hand-drawn sunset in the hotel colours. -->
+            <svg class="coast" viewBox="0 0 260 138" aria-hidden="true">
+                <defs>
+                    <g id="palm">
+                        <path d="M61 118Q73 65 50 34M54 118Q69 67 50 34"/>
+                        <path d="M50 34Q24 11 4 45Q25 29 50 34ZM50 34Q9 33 18 75Q24 48 50 34ZM50 34Q29 48 41 72Q40 48 50 34Z"/>
+                        <path d="M50 34Q41 2 15 7Q36 15 50 34ZM50 34Q50 4 80 3Q58 14 50 34ZM50 34Q76 4 98 41Q75 24 50 34ZM50 34Q88 30 84 65Q72 42 50 34Z"/>
+                    </g>
+                </defs>
+                <use href="#palm" transform="translate(-6 6) scale(.92)"/>
+                <use href="#palm" transform="translate(94 52) scale(.54)"/>
+                <path d="M93 101A35 35 0 0 1 163 101M128 53v-7M150 59l4-6M166 75l6-3M106 59l-4-6"/>
+                <path d="M0 100Q26 91 67 100T138 101Q166 96 199 100T260 98M0 110H77M86 110h30m10 0h27m5 0h44m13 0h50M0 123h32m12 0h65m36-4h84M98 130h56m29 0h80M19 134h52"/>
+                <path d="M169 40q6-2 11 5 2-8 10-9M182 54q5 0 7 5 2-5 7-6"/>
+                <use href="#palm" transform="translate(267 27) scale(-.71 .71)"/>
+            </svg>
+            <div class="exit"><button type="button" id="logout" data-logout><svg aria-hidden="true"><use href="#icon-exit"/></svg>Sign out</button></div>
+        </aside>
+        <div id="shade" hidden></div>
+
+        <div class="workspace">
+            <!-- 2. Page title, local date and guest account menu. -->
+            <header>
+                <div class="wrap topbar">
+                    <button id="open-nav" aria-expanded="false" aria-controls="sidebar" aria-label="Open menu" type="button">
+                        <svg aria-hidden="true"><use href="#icon-menu"/></svg>
+                    </button>
+                    <h1 id="title" tabindex="-1">Guest dashboard</h1>
+                    <div class="today"><svg aria-hidden="true"><use href="#icon-calendar"/></svg><span id="today"></span></div>
+                    <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
+                    <details id="account-menu">
+                        <summary aria-label="Guest account menu">
+                            <span id="portrait" class="avatar" aria-hidden="true"></span>
+                            <span id="full-name"></span>
+                            <svg aria-hidden="true"><use href="#icon-down"/></svg>
+                        </summary>
+                        <div class="dropdown">
+                            <span id="guest-email"></span>
+                            <a href="/index.html"><svg aria-hidden="true"><use href="#icon-home"/></svg>Hotel homepage</a>
+                            <a href="#profile"><svg aria-hidden="true"><use href="#icon-person"/></svg>My profile</a>
+                            <a href="#security"><svg aria-hidden="true"><use href="#icon-shield"/></svg>Security</a>
+                            <button type="button" data-logout><svg aria-hidden="true"><use href="#icon-exit"/></svg>Sign out</button>
+                        </div>
+                    </details>
+                </div>
+            </header>
+
+            <main class="wrap content">
+                <p id="notice" role="status" hidden></p>
+
+                <!-- 3. Optional account overview. The hotel homepage lives in index.html. -->
+                <section id="overview-page" hidden aria-labelledby="welcome">
+                    <div class="banner">
+                        <div class="guest-since" id="joined"></div>
+                        <h2 id="welcome"></h2>
+                        <a href="#guide" class="primary"><svg aria-hidden="true"><use href="#icon-book"/></svg>Explore hotel guide</a>
+                    </div>
+
+                    <h2 class="quick-title">Quick actions</h2>
+                    <div class="shortcuts">
+                        <a href="#profile" class="card">
+                            <span class="tile-icon blue"><svg aria-hidden="true"><use href="#icon-person"/></svg></span>
+                            <span><strong>My profile</strong><small>Edit your details and photo</small></span>
+                        </a>
+                        <a href="#write" class="card">
+                            <span class="tile-icon gold-bg"><svg aria-hidden="true"><use href="#icon-star"/></svg></span>
+                            <span><strong>Write a review</strong><small id="draft-label">Share your experience</small></span>
+                        </a>
+                        <a href="#history" class="card">
+                            <span class="tile-icon green"><svg aria-hidden="true"><use href="#icon-history"/></svg></span>
+                            <span><strong>Review history</strong><small id="history-label">View your past reviews</small></span>
+                        </a>
+                    </div>
+
+                    <div class="panels">
+                        <section class="card">
+                            <div class="section-head">
+                                <h2>Recent activity</h2>
+                                <a href="#history" class="text-button" id="view-all">View history</a>
+                            </div>
+                            <ul id="activity"></ul>
+                        </section>
+                        <section class="card">
+                            <div class="section-head">
+                                <h2>Hotel hours</h2>
+                                <span id="local-time"></span>
+                            </div>
+                            <ul id="hours"></ul>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- 4. Facility details use the same sample hours as the hotel homepage. -->
+                <section id="guide-page" aria-labelledby="guide-title" hidden>
+                    <div class="banner compact"><div class="guest-since">Hotel Dewawa</div><h2 id="guide-title">During your stay</h2></div>
+                    <div id="facilities"></div>
+                    <p class="hint">Hours are shown in Ghana time. Please check with reception for schedule changes.</p>
+                </section>
+
+                <!-- 5. Rate a stay. Sharing is always optional. -->
+                <section class="card page" id="composer" hidden>
+                    <h2 id="form-title">How was your stay?</h2>
+                    <p class="sub">Tell us what you enjoyed and what we could improve.</p>
+                    <form id="feedback-form" method="post">
+                        <fieldset>
+                            <legend class="sr-only">Rate your stay out of five stars</legend>
+                            <div class="rating">
+                                <div id="stars"></div>
+                                <span id="meaning" aria-live="polite"></span>
+                            </div>
+                        </fieldset>
+                        <div class="comment">
+                            <label for="message" class="sr-only">Your review</label>
+                            <textarea id="message" rows="4" required maxlength="1000" placeholder="Write your review here…"></textarea>
+                            <small id="count">0 / 1000</small>
+                        </div>
+                        <label class="check">
+                            <input type="checkbox" id="share">
+                            <span>Publish my review, rating, first name and current profile photo on the Hotel Dewawa homepage. Leave this unchecked for private feedback.</span>
+                        </label>
+                        <!-- The preview stays private until the guest submits the form. -->
+                        <figure id="preview" hidden>
+                            <p class="preview-tag">Homepage preview</p>
+                            <div class="avatar" id="sample-photo" aria-hidden="true"></div>
+                            <span class="review-stars" id="sample-stars" role="img"></span>
+                            <blockquote id="sample-message"></blockquote>
+                            <figcaption id="sample-name"></figcaption>
+                        </figure>
+                        <p class="error" role="alert"></p>
+                        <div class="actions">
+                            <button class="primary" id="send" type="submit"><svg aria-hidden="true"><use href="#icon-send"/></svg><span id="send-label">Submit review</span></button>
+                            <a href="/index.html" id="cancel-edit">Cancel</a>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- 6. Edit contact details and preview a new profile picture. -->
+                <section class="card page" id="profile-page" hidden>
+                    <h2>Personal details</h2>
+                    <form id="profile-form" method="post">
+                        <div class="photo-row">
+                            <div class="avatar" id="preview-photo" aria-hidden="true"></div>
+                            <div>
+                                <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden>
+                                <div class="actions">
+                                    <button class="secondary" type="button" id="choose"><svg aria-hidden="true"><use href="#icon-camera"/></svg>Choose photo</button>
+                                    <button type="button" id="remove" class="text-button" hidden>Remove</button>
+                                </div>
+                                <p class="hint">JPG, PNG or WebP up to 5 MB. Photos are cropped to the centre.</p>
+                            </div>
+                        </div>
+                        <div class="details">
+                            <div>
+                                <label for="name">Full name</label>
+                                <input id="name" autocomplete="name" maxlength="70" required>
+                            </div>
+                            <div>
+                                <label for="email">Sign-in email</label>
+                                <input id="email" type="email" readonly>
+                            </div>
+                            <div>
+                                <label for="location">City and country</label>
+                                <input id="location" placeholder="Accra, Ghana" maxlength="80">
+                            </div>
+                            <div>
+                                <label for="phone">Phone number</label>
+                                <input id="phone" type="tel" autocomplete="tel" placeholder="+233" maxlength="30">
+                            </div>
+                        </div>
+                        <p class="error" role="alert"></p>
+                        <div class="actions">
+                            <button class="primary" type="submit">Save changes</button>
+                            <a href="/index.html">Cancel</a>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- 7. Change the account password. -->
+                <section class="card page" id="security-page" hidden>
+                    <h2>Change password</h2>
+                    <p class="sub">Changing your password signs you out on other devices.</p>
+                    <form id="password-form" method="post">
+                        <input id="account-email" autocomplete="username" hidden>
+                        <div>
+                            <label for="current">Current password</label>
+                            <input type="password" id="current" required maxlength="128" autocomplete="current-password">
+                        </div>
+                        <div>
+                            <label for="new-password">New password</label>
+                            <input type="password" id="new-password" required minlength="10" maxlength="128" placeholder="At least 10 characters" autocomplete="new-password">
+                        </div>
+                        <div>
+                            <label for="repeat">Confirm new password</label>
+                            <input type="password" id="repeat" required maxlength="128" autocomplete="new-password">
+                        </div>
+                        <p class="error" role="alert"></p>
+                        <div class="actions">
+                            <button class="primary" type="submit">Update password</button>
+                            <a href="/index.html">Cancel</a>
+                        </div>
+                    </form>
+                    <div class="close-account">
+                        <h2>Delete account</h2>
+                        <p class="sub">Permanently remove your profile, photo and reviews, and sign out on every device.</p>
+                        <p class="sub">The hotel keeps booking and contact records. Your reservations will stay active. Save your references so you can use Find a booking after deletion.</p>
+                        <button id="ask-delete-account" class="secondary" type="button">Delete my account</button>
+                    </div>
+                </section>
+
+                <!-- 8. Review history, including private feedback. -->
+                <section class="card page" id="history-page" hidden>
+                    <div class="history-heading">
+                        <h2 id="history-title">Your reviews</h2>
+                        <a class="secondary" href="#write" id="new-feedback"><svg aria-hidden="true"><use href="#icon-plus"/></svg>Write a review</a>
+                    </div>
+                    <p class="sub" id="status-note">Edit a review to publish it or make it private.</p>
+                    <div class="tools" id="review-tools" hidden>
+                        <label>Sort reviews
+                            <select id="sort">
+                                <option value="latest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="high">Highest rating</option>
+                                <option value="low">Lowest rating</option>
+                            </select>
+                        </label>
+                        <label>Sharing
+                            <select id="filter">
+                                <option value="all">All reviews</option>
+                                <option value="private">Private only</option>
+                                <option value="allowed">On homepage</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="reviews"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- 9. JavaScript makes one copy of this template per review. -->
+    <template id="activity-item">
+        <li>
+            <span class="event-icon"><svg aria-hidden="true"><use/></svg></span>
+            <div><strong></strong><small></small></div>
+            <time></time>
+        </li>
+    </template>
+    <template id="review-template">
+        <article>
+            <div class="review-info">
+                <span class="review-stars" role="img"></span>
+                <time></time>
+            </div>
+            <p class="review-message"></p>
+            <div class="review-footer">
+                <span class="visibility"></span>
+                <a class="edit"><svg aria-hidden="true"><use href="#icon-edit"/></svg>Edit</a>
+                <button class="delete" type="button"><svg aria-hidden="true"><use href="#icon-bin"/></svg>Delete</button>
+            </div>
+        </article>
+    </template>
+    <!-- 10. Ask before removing a saved review. -->
+    <dialog id="confirm-delete" aria-labelledby="delete-title">
+        <h2 id="delete-title">Delete this review?</h2>
+        <p class="sub">This will permanently remove your feedback.</p>
+        <p class="error" role="alert"></p>
+        <div class="actions">
+            <button class="secondary" id="keep" type="button" autofocus>Cancel</button>
+            <button class="danger" id="delete" type="button">Delete review</button>
+        </div>
+    </dialog>
+
+    <!-- A separate password check protects permanent guest account deletion. -->
+    <dialog id="delete-account" aria-labelledby="account-warning">
+        <h2 id="account-warning">Delete your account?</h2>
+        <p class="sub">This will erase your profile and reviews. The hotel keeps bookings and messages, including the contact details you provided.</p>
+        <form id="delete-account-form" method="post">
+            <input id="delete-email" autocomplete="username" hidden>
+            <div>
+                <label for="delete-password">Current password</label>
+                <input id="delete-password" type="password" autocomplete="current-password" required maxlength="128">
+            </div>
+            <label class="check"><input id="delete-agree" type="checkbox" required>I understand this cannot be undone.</label>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+                <button class="secondary" id="keep-account" type="button" autofocus>Cancel</button>
+                <button class="danger" type="submit">Delete permanently</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 11. Reusable icon drawings. These work offline without icon fonts. -->
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="icon-hotel" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M2 2H30V5H28V27H30V30H20V26A4 4 0 0 0 12 26V30H2V27H4V5H2Z M8 8h3v4H8z M14.5 8h3v4h-3z M21 8h3v4h-3z M8 15h3v4H8z M14.5 15h3v4h-3z M21 15h3v4h-3z"/></symbol>
+        <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+        <symbol id="icon-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+        <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></symbol>
+        <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-1.5-10 1Zm0 0v14"/></symbol>
+        <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20"/></symbol>
+        <symbol id="icon-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+        <symbol id="icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="icon-history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2"/></symbol>
+        <symbol id="icon-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.6 5-5"/></symbol>
+        <symbol id="icon-compose" viewBox="0 0 24 24"><path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18 3a2 2 0 0 1 3 3l-9 9-4 1 1-4Z"/></symbol>
+        <symbol id="icon-pool" viewBox="0 0 24 24"><path d="M2 16q2.5 2 5 0t5 0 5 0 5 0M2 20q2.5 2 5 0t5 0 5 0 5 0M6 13V5a2.5 2.5 0 0 1 5 0M15 13V5a2.5 2.5 0 0 1 5 0M6 8h9m-9 4h9"/></symbol>
+        <symbol id="icon-dine" viewBox="0 0 24 24"><path d="M4 3v6q3.5 4 7 0V3m-3.5 0v18M19 3v18m0-18q-5 2-4 11h4"/></symbol>
+        <symbol id="icon-gym" viewBox="0 0 24 24"><path d="M6 12h12M2 12h1m18 0h1M3 7h3v10H3zM18 7h3v10h-3zM6 5h2v14H6zM16 5h2v14h-2z"/></symbol>
+        <symbol id="icon-spa" viewBox="0 0 24 24"><path d="M12 20Q2 20 2 9q10 1 10 11 0-10 10-11 0 11-10 11ZM8 11q0-4 4-8 4 4 4 8"/></symbol>
+        <symbol id="icon-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2"/><path d="M4.5 21v-2a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v2"/></symbol>
+        <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-13 5 5-5 5m5-5H9"/></symbol>
+        <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-14 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></symbol>
+        <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m4 15 11.5-11.5a2.5 2.5 0 0 1 3.5 0l1.5 1.5a2.5 2.5 0 0 1 0 3.5L9 20l-6 1 1-6ZM13.5 5.5l5 5"/></symbol>
+        <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+        <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2 3.16 6.41 7.08 1.03-5.12 4.99 1.21 7.04L12 18.15l-6.33 3.32 1.21-7.04-5.12-4.99 7.08-1.03L12 2Z"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+        <symbol id="icon-bin" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+        <symbol id="icon-send" viewBox="0 0 24 24"><path d="M21 3 3 10.5l8 2.5 2.5 8L21 3ZM11 13 21 3"/></symbol>
+    </svg>
+</body>
+</html>
