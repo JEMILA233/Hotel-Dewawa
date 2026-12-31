@@ -148,6 +148,7 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
         });
     }
     const today = () => new Date().toISOString().slice(0,10); // Accra uses UTC all year.
+    const date=day=>new Date(day).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Accra'});
     function integer(n, min, max, label) {
         check(Number.isSafeInteger(n) && n >= min && n <= max, label + ' must be between ' + min + ' and ' + max + '.');
         return n;
@@ -266,10 +267,18 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
     const receipt = `CASE WHEN request_code=ref THEN NULL ELSE ref END AS ref,
         request_code AS requestCode,room,arrival,departure,guests,rooms,total,status,
         guest_id IS NULL AS visitor,
-        (SELECT group_concat(number, ', ' ORDER BY rowid) FROM room_assignments WHERE booking=reservations.id) AS roomNumbers,
+        CASE WHEN status<>'Cancelled' THEN (SELECT group_concat(number, ', ' ORDER BY rowid)
+            FROM room_assignments WHERE booking=reservations.id) END AS roomNumbers,
         (SELECT id FROM enquiries WHERE booking_id=reservations.id) AS messageId,
         pay_state AS payment,pay_mode AS payMode,pay_channel AS channel,hold_until AS holdUntil`;
-    const receiptFor=id=>db.prepare('SELECT '+receipt+' FROM reservations WHERE id=?').get(id);
+    // A guest may cancel a whole stay through the arrival date, before checking in.
+    function eligibleForCancellation(stay) {
+        return ['Pending','Confirmed'].includes(stay.status) && stay.arrival>=today();
+    }
+    function receiptFor(id,guest) {
+        const { owner, ...stay }=db.prepare('SELECT guest_id AS owner,'+receipt+' FROM reservations WHERE id=?').get(id);
+        return { ...stay, canCancel:!!guest && guest===owner && eligibleForCancellation(stay) };
+    }
     function findBooking(req,form) {
         const code=field(form.ref,'request or booking code',45,true).toUpperCase();
         const item=db.prepare('SELECT id,email,guest_id FROM reservations WHERE ref=? OR request_code=?').get(code,code);
@@ -280,7 +289,10 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
         check(match,'Check the code and the email used when booking.',404);
         return item.id;
     }
-    function reserve(req, res, form) {
+    // Visitors may compare prices. Only a valid guest session can create a stay.
+    function reserve(req, form) {
+        const guest=userId(req);
+        check(guest, 'Register or sign in to request a booking.', 401);
         const s = stay(form);
         const name = field(form.name,'full name',70,true);
         const contact = email(form.email);
@@ -289,11 +301,12 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
         const key = field(form.submission,'submission',64,true);
         check(/^[a-zA-Z0-9-]{32,64}$/.test(key), 'Recheck availability before booking.');
         return transaction(() => {
-            const existing = db.prepare('SELECT '+receipt+',email FROM reservations WHERE submission=?').get(key);
+            const existing = db.prepare('SELECT '+receipt+',email,guest_id FROM reservations WHERE submission=?').get(key);
             if (existing) {
-                check(existing.email === contact,'Check availability again.',409);
+                check(existing.guest_id === guest && existing.email === contact,'Check availability again.',409);
                 delete existing.email;
-                return existing;
+                delete existing.guest_id;
+                return { ...existing, canCancel:eligibleForCancellation(existing) };
             }
             const current = quote(s);
             const room = current.options.find(r => r.code === form.room);
@@ -301,17 +314,15 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
             check(room.total === form.total,
                 'The rate changed. Please check availability again.',409);
             const ref = 'RQ-' + randomBytes(10).toString('hex').toUpperCase();
-            const guest=userId(req) || null;
-            const visitor=guest ? null : visitorInbox(req,res);
             const insert=db.prepare(`INSERT INTO reservations
-                (ref,submission,guest_id,visitor_hash,name,email,phone,room,arrival,departure,guests,rooms,total,notes,status,created)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref,key,guest,visitor,name,contact,number,
+                (ref,submission,guest_id,name,email,phone,room,arrival,departure,guests,rooms,total,notes,status,created)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref,key,guest,name,contact,number,
                 room.code,s.arrival,s.departure,s.guests,s.rooms,room.total,notes,
                 'Pending',Date.now());
             db.prepare("UPDATE reservations SET request_code=ref,pay_state='Pay at hotel' WHERE id=?")
                 .run(insert.lastInsertRowid);
             revision=randomBytes(12).toString('hex');
-            return receiptFor(insert.lastInsertRowid);
+            return receiptFor(insert.lastInsertRowid,guest);
         });
     }
 
@@ -330,19 +341,65 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
             check(!occupied.get(room,item.departure,item.arrival),'Room '+room+' is already assigned for these dates. Choose another room.',409);
             db.prepare('INSERT INTO room_assignments(booking,number) VALUES(?,?)').run(item.id,room);
         }
-        const date=day=>new Date(day).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Accra'});
         const roomName=inventory().find(r=>r.code===item.room).name;
         const assignment=rooms.length===1?'Your room number is '+rooms[0]+'.':'Your room numbers are '+rooms.join(', ')+'.';
         const text=['Your booking at Hotel Dewawa is confirmed.',assignment,'',
             rooms.length===1?roomName:rooms.length+' × '+roomName,
             'Check-in · '+date(item.arrival),'Check-out · '+date(item.departure),
             'Booking reference · '+ref,'','Please show this reference at reception when you arrive.'].join('\n');
+        bookingMessage(item,'Booking confirmed',text);
+    }
+
+    // Keep every update about a booking in one private conversation. A cancelled
+    // pending request has no approval conversation yet, so create one here.
+    function bookingMessage(item,subject,text,notifyStaff=false) {
         const now=Date.now();
         const thread=db.prepare(`INSERT INTO enquiries(name,email,subject,message,status,created,guest_id,booking_id,visitor_hash)
-             VALUES(?,?,'Booking confirmed',?,'Read',?,?,?,?)`).run(item.name,item.email,text,now,item.guest_id,item.id,item.visitor_hash);
+            VALUES(?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(booking_id) DO UPDATE SET subject=excluded.subject,
+                status=CASE WHEN excluded.status='Unread' THEN 'Unread' ELSE enquiries.status END
+            RETURNING id`).get(item.name,item.email,subject,text,notifyStaff?'Unread':'Read',
+                now,item.guest_id,item.id,item.visitor_hash);
         db.prepare("INSERT INTO replies(enquiry,sender,message,created) VALUES(?,'hotel',?,?)")
-            .run(thread.lastInsertRowid,text,now);
+            .run(thread.id,text,now);
     }
+
+    // Both the stock calculation and the room-number conflict check ignore
+    // cancelled stays. Keep the historical reservation and its original codes.
+    function cancelStay(item,byGuest) {
+        db.prepare(`UPDATE reservations SET status='Cancelled', hold_until=0,
+            pay_state=CASE WHEN pay_state='Paid' THEN 'Refund required' ELSE pay_state END WHERE id=?`).run(item.id);
+        const room=inventory().find(r=>r.code===item.room);
+        const text=[
+            byGuest ? 'Your booking has been cancelled at your request.' : 'Reception has cancelled your booking.',
+            '', item.rooms+' × '+(room?.name || item.room),
+            'Check-in · '+date(item.arrival), 'Check-out · '+date(item.departure),
+            (item.ref===item.request_code?'Request code · ':'Booking reference · ')+item.ref
+        ];
+        if (item.pay_state==='Paid') text.push('','Please contact reception about your refund.');
+        bookingMessage(item,'Booking cancelled',text.join('\n'),byGuest);
+    }
+
+    function cancelOwnStay(req,form) {
+        return transaction(()=>{
+            // Lookup by reference and email is read-only. Always require the booking owner.
+            const guest=userId(req);
+            check(guest,'Please sign in again to cancel a booking.',401);
+            check(form.confirm===true,'Confirm the cancellation first.');
+            const ref=field(form.ref,'request or booking code',45,true).toUpperCase();
+            const item=db.prepare(`SELECT * FROM reservations
+                WHERE guest_id=? AND (request_code=? OR ref=?)`).get(guest,ref,ref);
+            check(item,'This booking is unavailable in your account.',404);
+            // A retry after a network interruption must not send a second notification.
+            if (item.status!=='Cancelled') {
+                check(item.status===form.expectedStatus && eligibleForCancellation(item),
+                    'The booking has changed or can no longer be cancelled online. Review it in My bookings.',409);
+                cancelStay(item,true);
+            }
+            return receiptFor(item.id,guest);
+        });
+    }
+
     function setStatus(id,status,numbers) {
         const transitions = {
             Pending:['Confirmed','Declined'], Confirmed:['Checked in','Cancelled'],
@@ -363,15 +420,8 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
                 assignRooms(item,numbers,ref);
                 db.prepare('UPDATE reservations SET ref=? WHERE id=?').run(ref,id);
             }
-            if (status==='Cancelled') {
-                const thread=db.prepare('SELECT id FROM enquiries WHERE booking_id=?').get(id);
-                if (thread) {
-                    db.prepare("UPDATE enquiries SET subject='Booking cancelled' WHERE id=?").run(thread.id);
-                    db.prepare("INSERT INTO replies(enquiry,sender,message,created) VALUES(?,'hotel',?,?)")
-                        .run(thread.id,'Your reservation '+item.ref+' has been cancelled. The room assignment is no longer active. Please contact reception with any questions.',Date.now());
-                }
-            }
-            if (['Cancelled','Declined'].includes(status) && item.pay_state==='Paid') {
+            if (status==='Cancelled') return cancelStay(item,false);
+            if (status==='Declined' && item.pay_state==='Paid') {
                 db.prepare("UPDATE reservations SET pay_state='Refund required' WHERE id=?").run(id);
             }
             if (status === 'Checked in') check(item.arrival<=today() && item.departure>today(),
@@ -569,13 +619,19 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
         }
         if (route === '/api/bookings' && method === 'POST') {
             limit(req,'reserve',30);
-            return json(res,reserve(req,res,form),201);
+            return json(res,reserve(req,form),201);
+        }
+        if (route === '/api/bookings/cancel' && method === 'POST') {
+            limit(req,'cancel-booking',30);
+            const result=cancelOwnStay(req,form);
+            revision=randomBytes(12).toString('hex');
+            return json(res,result);
         }
         if (route === '/api/bookings' && method === 'GET') {
             const id = userId(req);
             const profile = id ? db.prepare('SELECT name,email,phone FROM guests WHERE id=?').get(id) : null;
             const list = id ? db.prepare('SELECT '+receipt+' FROM reservations WHERE guest_id=? ORDER BY id DESC').all(id) : [];
-            return json(res,{profile,list});
+            return json(res,{profile,list:list.map(stay=>({...stay,canCancel:eligibleForCancellation(stay)}))});
         }
         if (method==='POST' && ['/api/bookings/find','/api/bookings/pay','/api/bookings/verify'].includes(route)) {
             const id=findBooking(req,form);
@@ -587,7 +643,7 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
                 check(pay.verify,'Please ask reception to check this earlier transaction.',409);
                 await pay.verify(id);
             }
-            return json(res,receiptFor(id));
+            return json(res,receiptFor(id,userId(req)));
         }
         if (route === '/api/admin/login' && method === 'POST') return staffLogin(req,res,form);
         if (route === '/api/admin/logout' && method === 'POST') {
@@ -599,6 +655,30 @@ module.exports = function hotel({ db, check, field, json, userId, digest, validP
             return json(res,{setup:!staff(),signedIn:isAdmin(req)});
         }
         handle.requireAdmin(req);
+        // This directory is only requested from the Guest accounts tab.
+        // Staff credentials, guest passwords and session tokens are never returned.
+        if (route==='/api/admin/accounts' && method==='GET') {
+            const accounts=db.prepare(`
+                SELECT g.id,g.name,g.email,g.phone,g.joined,
+                    (SELECT count(*) FROM reservations r WHERE r.guest_id=g.id) AS bookings
+                FROM guests g ORDER BY g.joined DESC, g.id DESC
+            `).all();
+            return json(res,{accounts});
+        }
+        const accountRoute=/^\/api\/admin\/accounts\/(\d+)$/.exec(route);
+        if (accountRoute && method==='DELETE') {
+            const id=integer(Number(accountRoute[1]),1,Number.MAX_SAFE_INTEGER,'Guest ID');
+            check(form.confirm===true,'Confirm deletion of this guest account.');
+            const joined=integer(form.joined,0,Number.MAX_SAFE_INTEGER,'Registration date');
+            const address=field(form.email,'guest email',254,true);
+            const sameBrowser=userId(req)===id;
+            // Guard against an old dialog targeting a new registration with a reused ID.
+            // Foreign keys delete sessions and reviews but retain stays and messages.
+            const result=db.prepare('DELETE FROM guests WHERE id=? AND email=? AND joined=?')
+                .run(id,address,joined);
+            check(result.changes===1,'This account changed or was already deleted. Refresh the guest list.',409);
+            return json(res,{ok:true,sameBrowser});
+        }
         const photoUpdate=/^\/api\/admin\/rooms\/([a-z]+)\/photo$/.exec(route);
         if (method==='PUT' && photoUpdate) {
             const room=savePhoto(photoUpdate[1],form);

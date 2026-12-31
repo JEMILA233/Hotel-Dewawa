@@ -260,12 +260,70 @@ body:has(dialog[open], #hotel-account[open]) #reply-notice { display:none; }
 #thread:has(> .bubble:only-child) { max-height:none; }
 #thread>.bubble:only-child { max-width:100%; }
 
-/* Remove the arrow from Discover More and Show Less */
+/* Hide the arrow on Discover More and Show Less. */
 #discover-btn i {
     display: none;
 }
 
-/* Remove the arrow from Plan Your Stay */
+/* Hide the arrow beside Plan Your Stay. */
 .about-book-btn .fa-arrow-right {
     display: none;
+}
+
+/* Book Now • Guests can register or return to an existing account. */
+#stay-modal:has(#booking-access:not([hidden])) { width: min(485px, 92vw); }
+#stay-modal:has(#booking-access:not([hidden])) #stay-line {
+    font-size: 15px;
+    line-height: 1.75;
+}
+#booking-access { margin-top: 23px; font-size: 14px; text-align: center; }
+#booking-access .book-btn { width: 100%; min-height: 50px; font-size: 16px; }
+#booking-access .stay-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 9px 0 0 4px;
+}
+
+/* Guest booking controls. Red is reserved for cancellation. */
+.receipt-actions, .cancel-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 16px;
+}
+.receipt-actions {
+    padding-top: 13px;
+    border-top: 1px solid var(--line, #e3dece);
+}
+#stay-modal .receipt .receipt-actions .stay-link { margin: 0; }
+.cancel-booking, .confirm-cancel {
+    min-height: 44px;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.cancel-booking {
+    margin-left: auto;
+    color: var(--negative, #95293a);
+    background: transparent;
+    border: 1px solid #bf506578;
+}
+.cancel-booking:hover { background: #b3314812; border-color: currentColor; }
+#stay-modal:has(#cancel-stay:not([hidden])) { width: min(560px, 94vw); }
+#cancel-stay .receipt { margin-bottom: 20px; }
+.cancel-actions button {
+    flex: 1 1 180px;
+    font-size: 14px;
+    min-height: 48px;
+    border-radius: 6px;
+}
+.confirm-cancel { background: #a12e40; color: white; }
+.confirm-cancel:hover { background: #822237; }
+.cancel-actions button:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 530px) {
+    .receipt-actions button, .cancel-actions button { width: 100%; flex-basis: 100%; }
+    #stay-modal:has(#cancel-stay:not([hidden])) #stay-title { font-size: 24px; }
 }

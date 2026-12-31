@@ -13,7 +13,7 @@ const publicDir = path.join(__dirname, 'public');
 // Keep personal data outside both the website and VS Code Live Server.
 const dataDir = process.env.DEWAWA_DATA || path.join(homedir(), '.hotel-dewawa');
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-// Optional private settings. Only read payment settings from outside the website.
+// Private settings stay outside the website. Mail and payment keys are separate.
 // Environment variables supplied by a host take priority over the local file.
 const paymentSettings = path.join(dataDir, 'paystack.env');
 if (fs.existsSync(paymentSettings)) {
@@ -99,12 +99,12 @@ function validPassword(value) {
 }
 
 const attempts = new Map();
-function limitAttempts(req) {
-    const key = req.socket.remoteAddress;
+function limitAttempts(req, group = 'account', maximum = 25) {
+    const key = group + ':' + req.socket.remoteAddress;
     const now = Date.now();
     for (const [ip, record] of attempts) if (record.end <= now) attempts.delete(ip);
     const record = attempts.get(key) || { count: 0, end: now + 600000 };
-    check(++record.count <= 25, 'Please wait ten minutes before trying again.', 429);
+    check(++record.count <= maximum, 'Please wait ten minutes before trying again.', 429);
     attempts.set(key, record);
 }
 
@@ -176,6 +176,9 @@ function publicReview(req) {
 
 // Operations use the same SQLite file as the guest accounts.
 const hotel = require('./hotel.js')({ db, check, field, json, userId, digest, validPassword, hashPassword });
+const recovery = require('./password-reset.js')({
+    db, dataDir, port, check, field, json, digest, validPassword, hashPassword, limitAttempts
+});
 
 // 6. Read public reviews, sign in, create an account or sign out.
 async function api(req, res, route) {
@@ -199,6 +202,10 @@ async function api(req, res, route) {
     const profileUpdate = method === 'PUT' && route === '/api/profile';
     if (profileUpdate) check(userId(req), 'Please sign in again.', 401);
     const form = method === 'GET' ? {} : await readForm(req, roomUpdate ? 1050000 : profileUpdate ? 560000 : 8192);
+    // Guest recovery is available before sign-in, with the same form protection as login.
+    if (method === 'POST' && ['/api/forgot-password', '/api/reset-password/check', '/api/reset-password'].includes(route)) {
+        return recovery(req, res, route, form);
+    }
     if (/^\/api\/(hotel|room-photos|availability|bookings|contact|admin)(?:\/|$)/.test(route)) {
         return hotel(req, res, route, form);
     }
@@ -288,7 +295,10 @@ async function api(req, res, route) {
         check(userId(req) === id, 'Please sign in again.', 401);
         db.exec('BEGIN IMMEDIATE');
         try {
-            db.prepare('UPDATE guests SET salt=?, password_hash=? WHERE id=?').run(salt, hash, id);
+            const changed = db.prepare('UPDATE guests SET salt=?, password_hash=? WHERE id=? AND salt=?')
+                .run(salt, hash, id, guest.salt);
+            check(changed.changes === 1, 'Please sign in again.', 401);
+            db.prepare('DELETE FROM password_resets WHERE guest_id=?').run(id);
             db.prepare('DELETE FROM sessions WHERE guest_id=?').run(id);
             signIn(req, res, id);
             db.exec('COMMIT');
@@ -344,6 +354,8 @@ for (const name of ['css/theme.css', 'js/theme.js', 'index.html', 'css/style.css
 for (const name of ['login.html', 'login.css', 'login.js', 'dashboard.html', 'dashboard.css', 'dashboard.js', 'icons.svg','checkout.html','checkout.js']) {
     files.set('/' + name, path.join(publicDir, name));
 }
+// A guest can open a recovery link even if this browser has an active session.
+files.set('/reset-password.html', path.join(publicDir, 'login.html'));
 
 // The staff login screen is public. All hotel records require an admin session.
 for (const name of ['admin.html', 'admin.css', 'admin.js']) {
@@ -386,6 +398,7 @@ http.createServer(async (req, res) => {
         if (route === '/admin' || route === '/admin/') return redirect(res, '/admin.html');
         if (route === '/dashboard.html' && !userId(req)) return redirect(res, '/login.html');
         if (route === '/login.html' && userId(req)) {
+            if (url.searchParams.get('next') === 'booking') return redirect(res, '/index.html#booking');
             return redirect(res, url.searchParams.get('next') === 'review' ? '/dashboard.html#write' : '/index.html');
         }
         const file = files.get(route === '/' ? '/index.html' : route);

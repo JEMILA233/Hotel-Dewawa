@@ -21,12 +21,18 @@
         </div>
     </aside>
 
-    <!-- Login and account creation share the same form. -->
+    <!-- One accessible form serves sign-in, registration and password recovery. -->
     <main class="access">
         <div class="access-inner">
             <p class="kicker">Guest portal
                 <button type="button" class="theme-toggle" aria-label="Switch to dark mode" hidden></button>
             </p>
+            <div id="result-icon" hidden aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <g id="envelope"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></g>
+                    <path id="tick" d="m4 12 5 5L20 6"/>
+                </svg>
+            </div>
             <h1 id="title" tabindex="-1">Welcome back</h1>
             <p class="intro" id="intro">Sign in to your Hotel Dewawa account.</p>
             <p id="server-note" role="status" hidden></p>
@@ -39,15 +45,18 @@
                         <input id="name" name="name" autocomplete="name" maxlength="70" placeholder="Your full name" disabled>
                     </div>
                 </div>
-                <div>
+                <div id="email-field">
                     <label for="email">Email address</label>
                     <div class="input-box">
                         <svg aria-hidden="true"><use href="icons.svg#mail"/></svg>
                         <input type="email" id="email" name="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
                     </div>
                 </div>
-                <div>
-                    <label for="password">Password</label>
+                <div id="password-field">
+                    <div class="password-heading">
+                        <label for="password" id="password-label">Password</label>
+                        <a href="#forgot" id="forgot">Forgot password?</a>
+                    </div>
                     <div class="input-box">
                         <svg aria-hidden="true"><use href="icons.svg#lock"/></svg>
                         <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Enter your password" required>
@@ -57,7 +66,7 @@
                     </div>
                 </div>
                 <div id="confirm-field" hidden>
-                    <label for="confirm">Confirm password</label>
+                    <label for="confirm" id="confirm-label">Confirm password</label>
                     <div class="input-box">
                         <svg aria-hidden="true"><use href="icons.svg#lock"/></svg>
                         <input id="confirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Repeat your password" disabled>
@@ -72,12 +81,8 @@
                 <p class="error" role="alert"></p>
                 <button class="primary" type="submit" id="submit" disabled>Sign in</button>
             </form>
+            <a class="primary" id="result-action" href="/login.html" hidden>Back to sign in</a>
             <p class="switch"><span id="question">New to Hotel Dewawa?</span> <a href="#register" id="mode">Create account</a></p>
-            <!-- A successful login stays on this page for this lesson. -->
-            <div id="success" hidden>
-                <button type="button" class="primary" id="logout">Sign out</button>
-                <p id="logout-error" class="error" role="alert"></p>
-            </div>
         </div>
     </main>
 </body>

@@ -221,12 +221,79 @@
         checkIn.addEventListener('change',setDates);
     }
 
+    // The booking prompt shares the site's normal accessible dialog and colours.
+    const access=element('div');
+    access.id='booking-access';
+    access.hidden=true;
+    $('room-options').before(access);
+    const cancellation=element('div');
+    cancellation.id='cancel-stay';
+    cancellation.hidden=true;
+    $('stay-receipt').after(cancellation);
+    let reservationOwner;
+    const pendingKey='dewawa-booking-choice';
+
+    // Keep only the dates, party size and room type during sign-in. The hotel
+    // checks availability and calculates a fresh price when the guest returns.
+    function askToRegister(roomCode, recheck=false) {
+        tracking=null;
+        reservationOwner=null;
+        reserve.reset();
+        const roomName=names[codes.indexOf(roomCode)];
+        const register=element('a','Create account','book-btn');
+        register.href='/login.html?next=booking#register';
+        const signIn=element('a','Sign in','stay-link');
+        signIn.href='/login.html?next=booking#login';
+        for (const link of [register,signIn]) {
+            link.addEventListener('click',()=>{
+                const choice={roomCode, recheck, arrival:checkIn.value, departure:checkOut.value,
+                    guestCount:guests.value, roomCount:rooms.value, expires:Date.now()+30*60*1000};
+                try { sessionStorage.setItem(pendingKey,JSON.stringify(choice)); } catch {}
+            });
+        }
+        const existing=element('div','Already have an account? ');
+        existing.append(signIn);
+        access.replaceChildren(register,existing);
+        screen('booking-access','Register to book',
+            'Please create a guest account before booking '+(roomName ? 'the '+roomName : 'a room')+
+            '. After registration, you’ll return to your booking.');
+    }
+
+    function resumeBooking() {
+        let saved;
+        try {
+            saved=JSON.parse(sessionStorage.getItem(pendingKey));
+            sessionStorage.removeItem(pendingKey);
+        } catch { return; }
+        if (!saved || !(saved.expires>Date.now())) return;
+        const room=cards[codes.indexOf(saved.roomCode)];
+        if (room && typeof chooseRoom==='function') chooseRoom(room);
+        if (/^\d{4}-\d\d-\d\d$/.test(saved.arrival) && saved.arrival>=todayString() &&
+            /^\d{4}-\d\d-\d\d$/.test(saved.departure) && saved.departure>saved.arrival) {
+            checkIn.value=saved.arrival;
+            checkOut.value=saved.departure;
+            checkIn.dispatchEvent(new Event('change'));
+        }
+        if (/^[1-8]$/.test(saved.guestCount)) guests.value=saved.guestCount;
+        if (/^[1-5]$/.test(saved.roomCount)) rooms.value=saved.roomCount;
+        if (saved.recheck && room && checkIn.value===saved.arrival && checkOut.value===saved.departure) {
+            bookingForm.requestSubmit();
+        } else {
+            bookingForm.scrollIntoView({block:'center'});
+            checkIn.focus({preventScroll:true});
+        }
+        return true;
+    }
+
     // One accessible dialog for availability, contact details and booking status.
     function screen(id,title,line='') {
         view++;
         update.replaceChildren();
-        for (const name of ['room-options','reserve-form','stay-receipt','lookup-box']) $(name).hidden=id!==name;
+        for (const name of ['booking-access','room-options','reserve-form','stay-receipt','lookup-box','cancel-stay']) $(name).hidden=id!==name;
+        if (cancellation.hidden) cancellation.replaceChildren();
         info.textContent=line;
+        if (line) modal.setAttribute('aria-describedby','stay-line');
+        else modal.removeAttribute('aria-describedby');
         $('stay-title').textContent=title;
         if (!modal.open) modal.showModal();
         modal.scrollTop=0;
@@ -238,18 +305,51 @@
         tracking=null;
         reserve.reset();
         lookup.reset();
-        for (const name of ['stay-receipt','lookup-result','past-bookings']) $(name).replaceChildren();
+        for (const name of ['stay-receipt','lookup-result','past-bookings','cancel-stay']) $(name).replaceChildren();
     };
     function editDates() {
         modal.close();
         bookingForm.scrollIntoView({block:'center'});
         checkIn.focus({preventScroll:true});
     }
-    // Header and room cards still use the existing date picker.
-    document.querySelectorAll('a[href="#booking"]').forEach(a => {
-        a.addEventListener('click', () => checkIn.focus({preventScroll:true}));
+    // Check a fresh session for each Book Now click and for a direct link to #booking.
+    // Being able to look up a previous stay does not grant permission to book.
+    let bookingAttempt=0;
+    async function openBooking(returning=false) {
+        const attempt=++bookingAttempt;
+        const code=codes[cards.indexOf(preferredRoom())];
+        try {
+            const session=await api('session');
+            if (attempt!==bookingAttempt || modal.open) return;
+            if (returning && location.hash!=='#booking') return;
+            if (!session.guest) return askToRegister(code);
+            if (returning && resumeBooking()) return;
+            if (location.hash!=='#booking') history.pushState(null,'','#booking');
+            bookingForm.scrollIntoView({block:'center'});
+            checkIn.focus({preventScroll:true});
+        } catch (err) {
+            if (attempt!==bookingAttempt || modal.open) return;
+            if (err.status===401) return askToRegister(code);
+            bookingMessage.textContent=err.message;
+            bookingForm.scrollIntoView({block:'center'});
+        }
+    }
+    // This also covers cards created after page load and the room details dialog.
+    document.addEventListener('click',event=>{
+        const link=event.target.closest('a[href]');
+        if (!link || link.hash!=='#booking' || link.origin!==location.origin ||
+            !['/','/index.html',location.pathname].includes(link.pathname) || event.defaultPrevented) return;
+        event.preventDefault();
+        openBooking();
     });
-    function chooseOffer(item) {
+    function chooseOffer(item,profile) {
+        if (!profile) return askToRegister(item.code,true);
+        // Keep edits when changing rooms, but never show another guest's details.
+        if (reservationOwner!==profile.email) {
+            reserve.reset();
+            for (const key of ['name','email','phone']) reserve.elements[key].value=profile[key];
+            reservationOwner=profile.email;
+        }
         selected=item;
         reserve.querySelector('[type=submit]').disabled=false;
         const line=element('div',undefined,'stay-total');
@@ -280,7 +380,21 @@
                 body.append(element('b',cedis(item.total)+' total'));
                 const pick=element('button','Select','book-btn');
                 pick.setAttribute('aria-label','Select '+item.name);
-                pick.onclick=()=>chooseOffer(item);
+                // A guest can sign out or lose their session while viewing availability.
+                pick.onclick=async ()=>{
+                    const here=view;
+                    pick.disabled=true;
+                    try {
+                        const account=await api('bookings');
+                        if (here===view && modal.open) chooseOffer(item,account.profile);
+                    } catch (err) {
+                        if (here!==view || !modal.open) return;
+                        if (err.status===401) return askToRegister(item.code,true);
+                        update.textContent=err.message;
+                    } finally {
+                        pick.disabled=false;
+                    }
+                };
                 row.append(image,body,pick);
             } else {
                 let reason='Unavailable for these dates';
@@ -307,22 +421,20 @@
         const dates={arrival:checkIn.value,departure:checkOut.value,rooms:Number(rooms.value),guests:Number(guests.value)};
         if (dates.rooms>dates.guests) throw new Error('Choose at least one guest per room.');
         bookingMessage.textContent='Checking room availability…';
-        const [result,account]=await Promise.all([api('availability', dates),api('bookings')]);
+        const [result,account]=await Promise.all([api('availability', dates),preferredRoom() ? api('bookings') : null]);
         bookingMessage.textContent='';
         if (dates.arrival!==checkIn.value || dates.departure!==checkOut.value ||
             dates.rooms!==Number(rooms.value) || dates.guests!==Number(guests.value)) return;
         offer=result;
         submission=crypto.randomUUID();
         reserve.reset();
-        if (account.profile) {
-            for (const key of ['name','email','phone']) reserve.elements[key].value=account.profile[key];
-        }
+        reservationOwner=null;
         const requested=result.options.find(matchesChoice);
-        if (requested?.fits) chooseOffer(requested);
+        if (requested?.fits && account?.profile) chooseOffer(requested,account.profile);
         else listRooms();
     });
 
-    function receipt(booking,access) {
+    function receipt(booking,access,summaryOnly=false) {
         const card=element('article',undefined,'receipt');
         const row=element('div',undefined,'stay-total');
         const index=codes.indexOf(booking.room);
@@ -337,13 +449,16 @@
             line.append(element('span',label),element('strong',booking.roomNumbers));
             card.append(line);
         }
-        if (booking.payment==='Pay at hotel') card.append(element('p','Pay at the hotel','pay-info'));
-        else if (booking.payment && booking.payment!=='Legacy') {
+        if (summaryOnly) return card;
+        if (booking.payment==='Pay at hotel') {
+            if (booking.status!=='Cancelled') card.append(element('p','Pay at the hotel','pay-info'));
+        } else if (booking.payment && booking.payment!=='Legacy') {
             const label=booking.payMode==='test'?'Test payment · ':'';
             const note=booking.payment==='Paid'?'Paid via Paystack':booking.payment==='Refund required'?
                 'Refund required. Please contact reception.':'Please contact reception about this earlier payment.';
             card.append(element('p',label+note,booking.payment==='Paid'?'pay-info':'pay-info pay-alert'));
         }
+        const actions=element('div',undefined,'receipt-actions');
         if (booking.messageId) {
             const open=element('button','View message from reception','stay-link');
             open.type='button';
@@ -353,10 +468,83 @@
                 modal.close();
                 document.dispatchEvent(new CustomEvent('dewawa-open-stay',{detail:key}));
             };
-            card.append(open);
+            actions.append(open);
         }
+        if (booking.canCancel) {
+            const cancel=element('button','Cancel booking','cancel-booking');
+            cancel.type='button';
+            cancel.dataset.request=booking.requestCode;
+            cancel.setAttribute('aria-label','Cancel booking for '+(names[index] || booking.room)+' on '+date(booking.arrival));
+            cancel.onclick=()=>confirmCancellation(booking,cancel);
+            actions.append(cancel);
+        }
+        if (actions.childElementCount) card.append(actions);
         return card;
     }
+
+    // Reuse the booking dialog. Opening this screen never changes a reservation.
+    function confirmCancellation(booking,trigger) {
+        const previous=$('lookup-box').hidden?'stay-receipt':'lookup-box';
+        const previousTitle=$('stay-title').textContent;
+        const previousLine=info.textContent;
+        const scroll=modal.scrollTop;
+        const keep=element('button','Keep booking','book-btn');
+        const confirm=element('button','Confirm cancellation','confirm-cancel');
+        keep.type=confirm.type='button';
+        const actions=element('div',undefined,'cancel-actions');
+        actions.append(keep,confirm);
+        const error=element('p','','desk-status');
+        error.setAttribute('role','alert');
+        cancellation.replaceChildren(receipt(booking,null,true),error,actions);
+        const warning=booking.rooms>1 ? 'This will cancel all '+booking.rooms+' rooms in this booking.'
+            : booking.status==='Pending' ? 'This will withdraw your request before reception approves it.'
+            : 'Your room will be available for other guests to book.';
+        const payment=booking.payment==='Paid'?' Contact reception to arrange your refund.':'';
+        screen('cancel-stay','Cancel this booking?',warning+' This cannot be undone.'+payment);
+        const here=view;
+        keep.onclick=async ()=>{
+            screen(previous,previousTitle,previousLine);
+            modal.scrollTop=scroll;
+            trigger.focus({preventScroll:true});
+            const restored=view;
+            await refresh(true);
+            // A refreshed list replaces the button that had keyboard focus.
+            if (view===restored && modal.open && document.activeElement===document.body) {
+                const controls=$(previous).querySelectorAll('.cancel-booking');
+                const next=Array.from(controls).find(button=>button.dataset.request===booking.requestCode);
+                (next || $('stay-title')).focus({preventScroll:true});
+            }
+        };
+        confirm.onclick=async ()=>{
+            if (confirm.disabled || here!==view) return;
+            confirm.disabled=keep.disabled=$('close-stay').disabled=true;
+            confirm.textContent='Cancelling…';
+            error.textContent='';
+            try {
+                const result=await api('bookings/cancel',{
+                    ref:booking.requestCode || booking.ref, expectedStatus:booking.status, confirm:true
+                });
+                changes?.postMessage('updated');
+                if (view!==here || !modal.open) return;
+                tracking=null;
+                $('lookup-result').replaceChildren();
+                $('past-bookings').replaceChildren();
+                showReceipt(result);
+            } catch (err) {
+                if (view!==here || !modal.open) return;
+                error.textContent=err.message;
+                if ([401,404,409].includes(err.status)) {
+                    confirm.hidden=true;
+                    keep.textContent=err.status===401?'Sign in':'View my bookings';
+                    keep.onclick=err.status===401 ? ()=>location.assign('/login.html') : myBookings;
+                }
+            } finally {
+                confirm.disabled=keep.disabled=$('close-stay').disabled=false;
+                confirm.textContent='Confirm cancellation';
+            }
+        };
+    }
+
     function showReceipt(result) {
         const done=element('button','Done','book-btn');
         done.onclick=()=>modal.close();
@@ -364,9 +552,14 @@
         const note=pending ? 'Save your request code. Reception will send your room number and booking reference to My messages after approval. You can also use Find a booking with your email.'
             : unpaid ? 'Contact reception about this earlier request.'
             : result.status==='Confirmed' ? 'Reception approved your stay. Save your booking reference for check-in.'
+            : result.status==='Cancelled' ? 'You can find this cancellation in Booking history and My messages.'
             : 'For questions about this booking, please contact reception.';
         const title=pending?'Pending approval':unpaid?'Payment status':result.status==='Confirmed'?'Booking confirmed':'Booking '+result.status.toLowerCase();
         $('stay-receipt').replaceChildren(receipt(result,tracking),element('p',note,'stay-note'),done);
+        if (result.status==='Cancelled') {
+            done.textContent='View my bookings';
+            done.onclick=myBookings;
+        }
         screen('stay-receipt',title);
     }
     reserve.addEventListener('submit', () => { $('close-stay').disabled=true; $('back-to-rooms').disabled=true; });
@@ -383,6 +576,10 @@
             showReceipt(result);
             if (cards.length && typeof chooseRoom==='function') chooseRoom(null);
         } catch (error) {
+            if (error.status===401) {
+                reserve.reset();
+                return askToRegister(selected.code,true);
+            }
             if (error.status===409) {
                 await refresh(true);
                 if ($('reserve-form').hidden) return;
@@ -418,6 +615,7 @@
         if (account.list.length) history.append(element('h3','Find another booking'));
     }
     async function myBookings() {
+        tracking=null;
         $('hotel-account').open=false;
         lookup.reset();
         $('lookup-result').replaceChildren();
@@ -433,11 +631,15 @@
         } catch (error) { lookup.querySelector('.desk-status').textContent=error.message; }
     }
     document.querySelectorAll('[data-lookup]').forEach(b=>b.onclick=myBookings);
-    // Open the same booking history from the guest dashboard.
-    if (location.hash==='#my-bookings') {
-        history.replaceState(null,'',location.pathname+location.search);
-        myBookings();
+    // Handle both dashboard links and navigation within the current page.
+    function openBookingLink() {
+        if (location.hash==='#booking') openBooking(true);
+        if (location.hash==='#my-bookings') {
+            history.replaceState(null,'',location.pathname+location.search);
+            myBookings();
+        }
     }
+    window.addEventListener('hashchange',openBookingLink);
     submit(lookup,async () => {
         tracking=null;
         const here=++view;
@@ -453,7 +655,7 @@
     // Keep the guest's typed details, and ask them to select a changed price.
     async function refreshDialog(request) {
         const here=view;
-        if (!modal.open) return;
+        if (!modal.open || !cancellation.hidden) return;
         if (!$('room-options').hidden || !reserve.hidden) {
             const {arrival,departure,rooms,guests}=offer;
             const next=await api('availability',{arrival,departure,rooms,guests});
@@ -526,10 +728,13 @@
         if (event.data==='updated') refresh();
     };
     if (sessions) sessions.onmessage=()=>{
+        bookingAttempt++;
+        reservationOwner=null;
         if (modal.open && !$('close-stay').disabled) modal.close();
     };
     document.addEventListener('visibilitychange',()=>refresh());
     window.addEventListener('pageshow',event=>{ if (event.persisted) refresh(true); });
     setInterval(()=>refresh(),15000);
     refresh(true);
+    openBookingLink();
 })();
