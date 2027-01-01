@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vercel/
+.env*
+*.env
+*.sqlite*
+*.db*
+.hotel-dewawa/
+*.key
+*.pem
+turso-setup.txt
+reset-preview.txt
+prepare-vercel.cjs
